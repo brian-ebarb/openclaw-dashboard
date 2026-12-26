@@ -98,3 +98,11 @@ Browser dashboard  ──HTTP/WS──▶  Relay (localhost:3001)  ──WebSock
 ## License
 
 Released under the **MIT License** — see [LICENSE](LICENSE).
+
+## Support
+
+If this dashboard or local relay saved you a weekend of wiring up the Gateway protocol, tips are welcome but never expected:
+
+- **BTC:** bc1q305mym0v0dc0fhxlhlrsxd75m6ux9a9czv2we5
+
+
