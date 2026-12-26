@@ -4154,6 +4154,18 @@ table.client-table {
 .chat-footer-controls {
   display: flex; align-items: center; justify-content: space-between;
 }
+/* ── Thinking-level picker + emoji palettes (additive) ── */
+#cmdThinkBadge, #opsThinkBadge { border: 1px solid transparent; }
+#cmdThinkBadge:hover, #opsThinkBadge:hover { border-color: rgba(59,130,246,.4); }
+.think-picker-pop { position: absolute; z-index: 99999; min-width: 118px; background: var(--bg-card, #16181d); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,.45); padding: 4px; }
+.think-picker-pop .think-pick-opt { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text-primary); font-size: .68rem; font-family: monospace; padding: 5px 9px; border-radius: 5px; cursor: pointer; }
+.think-picker-pop .think-pick-opt:hover { background: var(--bg-card-hover, rgba(255,255,255,.06)); }
+.think-picker-pop .think-pick-opt.current { color: var(--blue-bright, #60a5fa); font-weight: 700; }
+.think-picker-note { font-size: .6rem; color: #f87171; padding: 3px 6px; max-width: 150px; white-space: normal; }
+.emoji-palette { display: none; flex-wrap: wrap; gap: 3px; max-width: 220px; }
+.emoji-palette.open { display: flex; }
+.emoji-palette .emoji-pick { background: none; border: 1px solid transparent; border-radius: 5px; font-size: 1.05rem; line-height: 1; padding: 3px 5px; cursor: pointer; }
+.emoji-palette .emoji-pick:hover { background: rgba(255,255,255,.08); border-color: rgba(59,130,246,.35); }
 .chat-session-label {
   font-size: .62rem; color: var(--text-hint);
   font-family: monospace; overflow: hidden;
@@ -4307,6 +4319,11 @@ table.client-table {
 .link-card:hover{border-color:var(--border-hover);background:var(--bg-card-hover);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.35)}
 .link-card-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
 .link-card-del{position:absolute;top:.5rem;right:.5rem;background:transparent;border:none;color:var(--text-hint);font-size:.7rem;cursor:pointer;padding:2px 6px;border-radius:4px;opacity:0;transition:opacity .15s}
+.link-card-edit{position:absolute;top:.5rem;right:2rem;background:transparent;border:none;color:var(--text-hint);font-size:.7rem;cursor:pointer;padding:2px 6px;border-radius:4px;opacity:0;transition:opacity .15s}
+.link-card:hover .link-card-edit{opacity:1}
+.link-card-edit:hover{background:var(--blue-dim);color:var(--blue-bright)}
+.link-card.dragging{opacity:.45}
+.link-card.drag-over{border-color:var(--blue-bright);box-shadow:0 0 0 2px rgba(59,130,246,.35)}
 .link-card:hover .link-card-del{opacity:1}
 .link-card-del:hover{background:var(--red-dim);color:var(--red)}
 .link-card-icon{font-size:2rem;margin-bottom:.65rem;line-height:1}
@@ -5704,7 +5721,10 @@ table.client-table {
       </div>
       <div class="form-group">
         <label class="form-label">Icon <span style="font-size:.7rem;color:var(--text-hint)">(emoji or short text)</span></label>
-        <input class="form-input" id="bizTabIconInput" placeholder="🎮" maxlength="4" style="text-align:center;font-size:1.1rem;padding:.35rem;" />
+        <div style="display:flex;gap:.5rem;align-items:center;">
+          <input class="form-input" id="bizTabIconInput" placeholder="🎮" maxlength="4" style="text-align:center;font-size:1.1rem;padding:.35rem;" />
+          <div id="bizTabIconPalette" class="emoji-palette"></div>
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Subtitle <span style="font-size:.7rem;color:var(--text-hint)">(optional)</span></label>
@@ -6469,7 +6489,7 @@ table.client-table {
       <!-- Center: Chat -->
       <div class="ops-center">
         <div class="ops-phdr">Chat
-          <span id="opsThinkBadge" title="Current thinking level for selected agent" style="margin-left:6px;font-size:.6rem;padding:1px 6px;border-radius:3px;background:rgba(0,0,0,.2);color:var(--text-hint);font-family:monospace;cursor:default"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-brain"/></svg> off</span>
+          <button id="opsThinkBadge" type="button" title="Current thinking level for selected agent — click to change" onclick="thinkPickerToggle('ops')" style="margin-left:6px;font-size:.6rem;padding:1px 6px;border-radius:3px;background:rgba(0,0,0,.2);color:var(--text-hint);font-family:monospace;cursor:pointer;border:1px solid transparent"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-brain"/></svg> off</button>
           <button class="tts-toggle-btn" onclick="TTS.toggle()" style="margin-left:auto">TTS off</button>
           <select class="tts-voice-select" onchange="TTS.setVoice(this.value)"></select>
         </div>
@@ -6816,7 +6836,7 @@ table.client-table {
       <div class="chat-footer-controls">
         <span class="chat-session-label" id="chatSessionLabel">session: —</span>
         <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-          <span id="cmdThinkBadge" title="Current thinking level" style="font-size:.6rem;padding:1px 6px;border-radius:3px;background:rgba(0,0,0,.2);color:var(--text-hint);font-family:monospace;cursor:default"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-brain"/></svg> off</span>
+          <button id="cmdThinkBadge" type="button" title="Current thinking level — click to change" onclick="thinkPickerToggle('cmd')" style="font-size:.6rem;padding:1px 6px;border-radius:3px;background:rgba(0,0,0,.2);color:var(--text-hint);font-family:monospace;cursor:pointer;border:1px solid transparent"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-brain"/></svg> off</button>
           <button class="tts-toggle-btn" onclick="TTS.toggle()">TTS off</button>
           <select class="tts-voice-select" onchange="TTS.setVoice(this.value)"></select>
           <button class="chat-new-session-btn" onclick="newChatSessionWithThink()" title="New session (sets thinking level automatically)">↺ New session</button>
@@ -8965,6 +8985,7 @@ function updateUserName() {
 /* ============================================================
    UTILITY FUNCTIONS
    ============================================================ */
+function agentModelLabel(m) { return typeof m === 'string' ? m : (m && (m.primary || m.id || m.name)) || ''; }
 function escHtml(str) {
   return String(str)
     .replace(/&/g,'&amp;')
@@ -11126,7 +11147,7 @@ function renderAgentGrid() {
               <span class="agent-status-txt ${effStatus}">${effStatus}</span>
             </div>
             ${a.default ? '<div style="font-size:.6rem;font-weight:700;color:var(--blue-bright);background:var(--blue-dim);border:1px solid rgba(59,130,246,.3);padding:1px 6px;border-radius:999px;margin-top:3px;letter-spacing:.03em">DEFAULT</div>' : ''}
-            ${a.model ? `<div class="agent-model-chip" title="${escHtml(a.model)}">${escHtml(a.model)}</div>` : ''}
+            ${agentModelLabel(a.model) ? `<div class="agent-model-chip" title="${escHtml(agentModelLabel(a.model))}">${escHtml(agentModelLabel(a.model))}</div>` : ''}
             ${(()=>{ const tl = getAgentThinkLevel(a.id); if (tl === 'off') return ''; const tc = tl==='max'?'#a78bfa':tl==='high'?'#60a5fa':'#94a3b8'; const bg = tl==='max'?'rgba(167,139,250,.12)':'rgba(96,165,250,.12)'; const bc = tl==='max'?'rgba(167,139,250,.3)':'rgba(96,165,250,.3)'; return `<div style="font-size:.6rem;font-weight:600;padding:1px 6px;border-radius:999px;margin-top:3px;background:${bg};border:1px solid ${bc};color:${tc}">🧠 ${tl}</div>`; })()}
           </div>
         </div>
@@ -11594,7 +11615,7 @@ function openAgentEditModal(agentId) {
     document.getElementById('agentEditName').value   = agent.name;
     document.getElementById('agentEditRole').value   = agent.role;
     document.getElementById('agentEditStatus').value = agent.status;
-    document.getElementById('agentEditModel').value  = agent.model;
+    document.getElementById('agentEditModel').value  = agentModelLabel(agent.model);
     document.getElementById('agentEditDesc').value   = agent.description || '';
     document.getElementById('agentEditColor').value       = agent.color || 'blue';
     document.getElementById('agentEditWorkspaceId').value = agent.workspaceId || '';
@@ -11660,11 +11681,13 @@ function saveAgent() {
   if (!name) { document.getElementById('agentEditName').focus(); return; }
 
   const agents = getAgents();
+  const _modelVal = document.getElementById('agentEditModel').value.trim();
+  const _prevAgent = editingAgentId ? agents.find(a => a.id === editingAgentId) : null;
   const payload = {
     name,
     role:         document.getElementById('agentEditRole').value.trim(),
     status:       document.getElementById('agentEditStatus').value,
-    model:        document.getElementById('agentEditModel').value.trim(),
+    model:        _modelVal ? ((_prevAgent && typeof _prevAgent.model === 'object' && _prevAgent.model !== null) ? Object.assign({}, _prevAgent.model, { primary: _modelVal }) : _modelVal) : undefined,
     description:  document.getElementById('agentEditDesc').value.trim(),
     color:        document.getElementById('agentEditColor').value,
     emoji:        selectedEmoji,
@@ -14936,7 +14959,8 @@ function bizLinksSet(w, items) { LS.set(bizLinksKey(w), items); }
 function bizLinksCardHtml(link, portalKey) {
   const shortUrl = String(link.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   const accent = link.accent || 'linear-gradient(90deg,var(--blue),var(--blue-bright))';
-  return `<div class="link-card">
+  return `<div class="link-card" draggable="true" data-link-id="${bizEsc(link.id)}">
+    <button class="link-card-edit" onclick="editPortalLink(event,'${bizEsc(portalKey)}','${bizEsc(link.id)}')" title="Edit"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-edit"/></svg></button>
     <button class="link-card-del" onclick="deletePortalLink(event,'${bizEsc(portalKey)}','${bizEsc(link.id)}')" title="Remove"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-close"/></svg></button>
     <div class="link-card-accent" style="background:${bizEsc(accent)}"></div>
     <div class="link-card-icon">${bizEsc(link.icon || '🔗')}</div>
@@ -14969,9 +14993,15 @@ function bizRenderLinksWidget(tabId, w, body) {
         <input class="form-input" id="bizLinkUrl_${bizEsc(key)}" placeholder="https://…"/>
       </div>
     </div>
+    <div class="portal-add-row" style="align-items:center;">
+      <div class="form-group" style="flex:1;">
+        <label class="form-label">Pick an icon <span style="font-size:.7rem;color:var(--text-hint)">(or type a custom one)</span></label>
+        <div id="bizLinkIconPalette_${bizEsc(key)}" class="emoji-palette open"></div>
+      </div>
+    </div>
     <div style="display:flex;gap:.65rem;justify-content:flex-end">
       <button class="btn-ghost" onclick="togglePortalForm('${bizEsc(key)}')">Cancel</button>
-      <button class="btn-primary" onclick="savePortalLink('${bizEsc(key)}')">Add Link</button>
+      <button class="btn-primary" id="bizLinkSaveBtn_${bizEsc(key)}" onclick="savePortalLink('${bizEsc(key)}')">Add Link</button>
     </div>`;
   body.appendChild(form);
 
@@ -14989,6 +15019,22 @@ function bizRenderLinksWidget(tabId, w, body) {
   add.textContent = '＋ Add Link';
   add.onclick = () => togglePortalForm(key);
   body.insertBefore(add, form);
+
+  // Emoji palette (S4): click fills the icon input; custom text still allowed
+  const pal = document.getElementById('bizLinkIconPalette_' + key);
+  if (pal && !pal.childElementCount) {
+    ICON_PALETTE.forEach(e => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-pick';
+      b.textContent = e;
+      b.title = 'Use ' + e;
+      b.onclick = () => { const el = document.getElementById('bizLinkIcon_' + key); if (el) el.value = e; };
+      pal.appendChild(b);
+    });
+  }
+
+  bizLinksInitDnD(key, grid);
 }
 
 function renderPortal(key) {
@@ -14998,11 +15044,16 @@ function renderPortal(key) {
   grid.innerHTML = (Array.isArray(items) && items.length)
     ? items.map(l => bizLinksCardHtml(l, key)).join('')
     : '<div style="grid-column:1/-1;font-size:.8rem;color:var(--text-muted);padding:.5rem 0;">No links yet — click ＋ Add Link above to add one.</div>';
+  bizLinksInitDnD(key, grid);
 }
 
 function togglePortalForm(key) {
   const f = document.getElementById('bizLinkForm_' + key);
-  if (f) f.classList.toggle('open');
+  if (f) {
+    const opening = !f.classList.contains('open');
+    if (opening && _bizLinkEditId) cancelPortalEdit(key); // fresh Add form, not a stale edit
+    f.classList.toggle('open');
+  }
 }
 
 function savePortalLink(key) {
@@ -15011,10 +15062,17 @@ function savePortalLink(key) {
   const url  = document.getElementById('bizLinkUrl_' + key)?.value?.trim();
   if (!name || !url) return;
   const items = LS.get(key, []);
-  items.push({ id: 'custom-' + Date.now(), icon, name, url });
+  if (_bizLinkEditId) {
+    // S6 — updating an existing link: keep its id and accent
+    const i = items.findIndex(it => it.id === _bizLinkEditId);
+    if (i > -1) items[i] = { ...items[i], icon, name, url };
+  } else {
+    items.push({ id: 'custom-' + Date.now(), icon, name, url });
+  }
   LS.set(key, items);
-  ['Icon','Name','Url'].forEach(f => { const el = document.getElementById('bizLink' + f + '_' + key); if (el) el.value = ''; });
-  togglePortalForm(key);
+  const wasEditing = !!_bizLinkEditId;
+  cancelPortalEdit(key);
+  if (!wasEditing) { togglePortalForm(key); }
   renderPortal(key);
 }
 
@@ -15024,6 +15082,110 @@ function deletePortalLink(evt, key, id) {
   items = items.filter(i => i.id !== id);
   LS.set(key, items);
   renderPortal(key);
+}
+
+/* ── Link Portal: emoji palette + edit-in-place + drag reorder (additive) ── */
+const ICON_PALETTE = ['🔗','🌐','🛒','📦','🎮','🕹️','📊','💰','🛠️','🚀','📱','💻','🎬','🎵','📸','✍️','🧠','⚡','🔥','📡','🏠','🎯'];
+let _bizLinkEditId = null;   // portal key currently being edited (S6)
+let _bizLinkPrevBtn = null;  // the original 'Add Link' button (S6)
+
+/* S6 — Edit: load an existing link into the add form; Save/Cancel swap */
+function editPortalLink(evt, key, id) {
+  if (evt) { evt.stopPropagation(); evt.preventDefault(); }
+  const items = LS.get(key, []);
+  const link = items.find(i => i.id === id);
+  if (!link) return;
+  _bizLinkEditId = id;
+  const setVal = (suffix, v) => { const el = document.getElementById('bizLink' + suffix + '_' + key); if (el) el.value = v || ''; };
+  setVal('Icon', link.icon);
+  setVal('Name', link.name);
+  setVal('Url',  link.url);
+  const form = document.getElementById('bizLinkForm_' + key);
+  if (form) form.classList.add('open');
+  const saveBtn = document.getElementById('bizLinkSaveBtn_' + key);
+  if (saveBtn) {
+    if (!_bizLinkPrevBtn) _bizLinkPrevBtn = saveBtn.cloneNode(false);
+    saveBtn.textContent = 'Save';
+  }
+  const cancelBtn = form && form.querySelector('.btn-ghost');
+  if (cancelBtn) cancelBtn.textContent = 'Cancel Edit';
+  const addBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === '＋ Add Link');
+  if (addBtn) addBtn.style.display = 'none';
+}
+
+function cancelPortalEdit(key) {
+  _bizLinkEditId = null;
+  ['Icon','Name','Url'].forEach(f => { const el = document.getElementById('bizLink' + f + '_' + key); if (el) el.value = ''; });
+  const saveBtn = document.getElementById('bizLinkSaveBtn_' + key);
+  if (saveBtn) {
+    saveBtn.textContent = 'Add Link';
+    if (_bizLinkPrevBtn && _bizLinkPrevBtn.parentNode === saveBtn.parentNode) saveBtn.parentNode.replaceChild(_bizLinkPrevBtn, saveBtn);
+  }
+  _bizLinkPrevBtn = null;
+  const form = document.getElementById('bizLinkForm_' + key);
+  const cancelBtn = form && form.querySelector('.btn-ghost');
+  if (cancelBtn) cancelBtn.textContent = 'Cancel';
+  if (form) form.classList.remove('open');
+  const addBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === '＋ Add Link');
+  if (addBtn) addBtn.style.display = '';
+}
+
+/* S5 — HTML5 drag & drop reorder for .link-card inside one portal grid.
+   Delegated on the grid (matches the tab-order feature pattern). No lock.
+   Cards are draggable; the Open anchor / ✏ / ✕ buttons stop propagation. */
+var _bizLinkDragId = null;
+function bizLinksInitDnD(key, grid) {
+  if (!grid || grid.__bizLinksDnd) return;
+  grid.__bizLinksDnd = true;
+  grid.addEventListener('dragstart', function (e) {
+    var card = e.target && e.target.closest ? e.target.closest('.link-card[data-link-id]') : null;
+    if (!card || (e.target.closest && e.target.closest('a,button'))) { if (e.target.closest && e.target.closest('a,button')) e.preventDefault(); return; }
+    _bizLinkDragId = card.dataset.linkId;
+    try {
+      e.dataTransfer.setData('text/plain', _bizLinkDragId);
+      e.dataTransfer.effectAllowed = 'move';
+    } catch (err) {}
+    card.classList.add('dragging');
+  });
+  grid.addEventListener('dragover', function (e) {
+    if (!_bizLinkDragId) return;
+    var card = e.target && e.target.closest ? e.target.closest('.link-card[data-link-id]') : null;
+    if (!card || card.dataset.linkId === _bizLinkDragId) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+    grid.querySelectorAll('.link-card.drag-over').forEach(function (c) { c.classList.remove('drag-over'); });
+    card.classList.add('drag-over');
+  });
+  grid.addEventListener('drop', function (e) {
+    e.preventDefault();
+    if (!_bizLinkDragId) return;
+    var card = e.target && e.target.closest ? e.target.closest('.link-card[data-link-id]') : null;
+    if (!card || card.dataset.linkId === _bizLinkDragId) return;
+    var dragged = grid.querySelector('.link-card[data-link-id="' + _bizLinkDragId + '"]');
+    if (!dragged) return;
+    var rect = card.getBoundingClientRect();
+    var after = (e.clientX - rect.left) > rect.width / 2;
+    if (after) card.parentNode.insertBefore(dragged, card.nextSibling);
+    else card.parentNode.insertBefore(dragged, card);
+    // Persist new order from DOM order back into the items array
+    var items = LS.get(key, []);
+    if (!Array.isArray(items)) items = [];
+    var byId = {};
+    items.forEach(function (it) { byId[it.id] = it; });
+    var ordered = [];
+    grid.querySelectorAll('.link-card[data-link-id]').forEach(function (c) {
+      if (byId[c.dataset.linkId]) { ordered.push(byId[c.dataset.linkId]); delete byId[c.dataset.linkId]; }
+    });
+    items.forEach(function (it) { if (byId[it.id]) ordered.push(it); }); // items not in DOM (safety)
+    LS.set(key, ordered);
+    renderPortal(key);
+  });
+  grid.addEventListener('dragend', function () {
+    _bizLinkDragId = null;
+    grid.querySelectorAll('.link-card.dragging, .link-card.drag-over').forEach(function (c) {
+      c.classList.remove('dragging'); c.classList.remove('drag-over');
+    });
+  });
 }
 
 /* ─────────────────────────────────────────────
@@ -15550,6 +15712,7 @@ function openBizNewTabModal() {
   document.getElementById('bizTabIconInput').value = '';
   document.getElementById('bizTabSubInput').value = '';
   document.getElementById('bizTabModal').classList.add('open');
+  _bizTabInitIconPalette();
   setTimeout(() => document.getElementById('bizTabNameInput').focus(), 100);
 }
 
@@ -15566,6 +15729,7 @@ function openBizRenameModal(tabId) {
   document.getElementById('bizTabIconInput').value = tab.icon || '';
   document.getElementById('bizTabSubInput').value = tab.subtitle || '';
   document.getElementById('bizTabModal').classList.add('open');
+  _bizTabInitIconPalette();
   setTimeout(() => document.getElementById('bizTabNameInput').focus(), 100);
 }
 
@@ -15586,6 +15750,22 @@ function openBizAddWidgetModal(tabId) {
 function bizWidgetConfigHint() {
   const type = document.getElementById('bizWidgetType').value;
   document.getElementById('bizWidgetStorageRow').style.display = (type === 'items') ? '' : 'none';
+}
+
+/* S7 — emoji palette for the tab icon input (New + Rename flows) */
+function _bizTabInitIconPalette() {
+  const pal = document.getElementById('bizTabIconPalette');
+  if (!pal || pal.childElementCount) return;
+  ICON_PALETTE.forEach(e => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'emoji-pick';
+    b.textContent = e;
+    b.title = 'Use ' + e;
+    b.onclick = () => { const el = document.getElementById('bizTabIconInput'); if (el) el.value = e; };
+    pal.appendChild(b);
+  });
+  pal.classList.add('open');
 }
 
 function closeBizTabModal() {
@@ -16777,6 +16957,171 @@ function opsNewSessionWithThink() {
     opsUpdateThinkBadge();
     renderAgentGrid();
   }, 2000);
+}
+
+/* ============================================================
+   THINKING-LEVEL PICKER (S2/S3) — dropdown on the badge buttons
+   #cmdThinkBadge (Command chat modal) and #opsThinkBadge (Live Ops).
+   Levels: sessions.list row.thinkingLevels ([{id,label}]), else
+   thinkingOptions, else the fallback list. Applied via sessions.patch.
+   ============================================================ */
+const THINK_FALLBACK_LEVELS = ['off','minimal','low','medium','high','max','ultra'];
+let _thinkPickerEl = null;   // currently open dropdown element
+let _thinkPickerSource = null; // 'cmd' | 'ops'
+
+document.addEventListener('click', function (e) {
+  if (_thinkPickerEl && !e.target.closest('#cmdThinkBadge') && !e.target.closest('#opsThinkBadge') && !_thinkPickerEl.contains(e.target)) {
+    _thinkPickerClose();
+  }
+}, true);
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') _thinkPickerClose();
+});
+
+function _thinkPickerClose() {
+  if (_thinkPickerEl && _thinkPickerEl.parentNode) _thinkPickerEl.parentNode.removeChild(_thinkPickerEl);
+  _thinkPickerEl = null;
+  _thinkPickerSource = null;
+}
+
+/* Current session key for a picker context (the one that gets patched) */
+function _thinkPickerSessionKey(src) {
+  if (src === 'ops') {
+    return (typeof OPS !== 'undefined' && OPS._selectedSession) || null;
+  }
+  if (typeof currentAgentId === 'undefined' || !currentAgentId) return null;
+  if (typeof getSessionKey === 'function') return getSessionKey(currentAgentId);
+  return null;
+}
+
+/* Agent id owning the current badge (for local level state) */
+function _thinkPickerAgentId(src) {
+  if (src === 'ops') return opsQ('opsChatAgent')?.value || null;
+  return (typeof currentAgentId !== 'undefined') ? currentAgentId : null;
+}
+
+/* Build the level list from a sessions.list row; fallback if gateway data absent */
+function _thinkPickerLevelsFromRow(row) {
+  if (!row) return THINK_FALLBACK_LEVELS.map(id => ({ id: String(id), label: String(id) }));
+  let levels = Array.isArray(row.thinkingLevels) ? row.thinkingLevels : null;
+  if (!levels && Array.isArray(row.thinkingOptions)) {
+    levels = row.thinkingOptions.map(o => (typeof o === 'string' ? { id: o, label: o } : { id: o.id || o.value, label: o.label || o.id || o.value }));
+  }
+  if (!Array.isArray(levels) || !levels.length) return THINK_FALLBACK_LEVELS.map(id => ({ id: String(id), label: String(id) }));
+  return levels.filter(l => l && l.id).map(l => ({ id: String(l.id), label: String(l.label || l.id) }));
+}
+
+function _thinkPickerShowError(anchor, msg) {
+  // Small inline note under the badge — never silently pretend (S3)
+  let note = anchor && anchor.nextElementSibling && anchor.nextElementSibling.classList.contains('think-picker-note')
+    ? anchor.nextElementSibling : null;
+  if (!note && anchor) {
+    note = document.createElement('span');
+    note.className = 'think-picker-note';
+    anchor.parentNode.insertBefore(note, anchor.nextSibling);
+  }
+  if (!note) return;
+  note.textContent = msg;
+  clearTimeout(note.__tppTimer);
+  note.__tppTimer = setTimeout(() => { if (note.parentNode) note.parentNode.removeChild(note); }, 6000);
+}
+
+function thinkPickerToggle(src) {
+  if (_thinkPickerEl && _thinkPickerSource === src) { _thinkPickerClose(); return; }
+  _thinkPickerClose();
+  const anchor = document.getElementById(src === 'ops' ? 'opsThinkBadge' : 'cmdThinkBadge');
+  if (!anchor) return;
+  _thinkPickerSource = src;
+
+  const aid = _thinkPickerAgentId(src);
+  const sKey = _thinkPickerSessionKey(src);
+  const currentLevel = (typeof getAgentThinkLevel === 'function' && aid) ? getAgentThinkLevel(aid) : 'off';
+
+  const pop = document.createElement('div');
+  pop.className = 'think-picker-pop';
+  const renderList = (levels) => {
+    pop.innerHTML = '';
+    levels.forEach(l => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'think-pick-opt' + (l.id === currentLevel ? ' current' : '');
+      b.textContent = l.label + (l.id === currentLevel ? ' ✓' : '');
+      b.onclick = () => { _thinkPickerClose(); thinkPickerSetLevel(l.id, src, anchor); };
+      pop.appendChild(b);
+    });
+  };
+  renderList(_thinkPickerLevelsFromRow(null));
+  _thinkPickerEl = pop;
+  document.body.appendChild(pop);
+  const r = anchor.getBoundingClientRect();
+  const pw = 130, ph = Math.min(pop.offsetHeight || 200, 300);
+  let left = r.left, top = r.bottom + 4;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 4);
+  if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+  pop.style.left = Math.max(8, left) + 'px';
+  pop.style.top = top + 'px';
+
+  // Refresh from the gateway if reachable (levels can be per-session)
+  fetch(OPS_API + '/api/rpc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ method: 'sessions.list', params: { limit: 50 } }),
+  }).then(r2 => r2.json()).then(d => {
+    if (!d || d.ok !== true) return; // relay unreachable/failed — keep fallback list
+    const rows = (d.result && (d.result.sessions || d.result.rows)) || d.sessions || d.rows || (Array.isArray(d.result) ? d.result : []);
+    let row = null;
+    if (Array.isArray(rows)) {
+      row = rows.find(x => {
+        const k = (typeof x === 'string') ? x : (x.key || x.sessionKey || x.id || '');
+        return sKey && k === sKey;
+      });
+    }
+    if (row && _thinkPickerEl === pop) renderList(_thinkPickerLevelsFromRow(row));
+  }).catch(() => {});
+}
+
+function thinkPickerSetLevel(level, src, anchor) {
+  if (!level) return;
+  const aid = _thinkPickerAgentId(src);
+  const sKey = _thinkPickerSessionKey(src);
+  if (!sKey) {
+    // No gateway-backed session (local-only agent) — set local level only
+    if (aid) {
+      if (typeof OPS !== 'undefined') OPS._thinkingLevels[aid] = level;
+      _cmdThinkLevels[aid] = level;
+    }
+    if (src === 'ops') opsUpdateThinkBadge(); else cmdUpdateThinkBadge();
+    renderAgentGrid();
+    return;
+  }
+  fetch(OPS_API + '/api/rpc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ method: 'sessions.patch', params: { key: sKey, thinkingLevel: level } }),
+  }).then(r => r.json()).then(d => {
+    if (!d || d.ok !== true) {
+      const msg = (d && d.error) ? String(d.error) : 'RPC failed';
+      console.warn('[ThinkPicker] sessions.patch failed:', msg);
+      _thinkPickerShowError(anchor, '⚠ ' + msg);
+      return;
+    }
+    // Success — update local state and refresh badges
+    if (aid) {
+      if (typeof OPS !== 'undefined') OPS._thinkingLevels[aid] = level;
+      _cmdThinkLevels[aid] = level;
+    }
+    // Keep the local session row in sync so getAgentThinkLevel picks it up
+    if (typeof OPS !== 'undefined' && Array.isArray(OPS.sessions)) {
+      const idx = OPS.sessions.findIndex(s => _opsSesKey(s) === sKey);
+      if (idx > -1) OPS.sessions[idx] = { ...OPS.sessions[idx], thinkingLevel: level };
+    }
+    if (src === 'ops') opsUpdateThinkBadge(); else cmdUpdateThinkBadge();
+    renderAgentGrid();
+  }).catch(e => {
+    console.warn('[ThinkPicker] sessions.patch error:', e.message);
+    _thinkPickerShowError(anchor, '⚠ ' + (e.message || 'relay unreachable'));
+  });
 }
 
 function opsDeleteSession() {
