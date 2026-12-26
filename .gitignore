@@ -1,0 +1,23 @@
+# ── Secrets (never commit) ──
+.env
+.env.local
+*.pem
+relay/.device-keypair.json
+
+# ── Dependencies / build ──
+node_modules/
+
+# ── Backups ──
+*.bak
+*.bak-*
+*.bak*
+
+# ── Runtime state (data written by the relay — not source) ──
+relay/confirmed-posts.json
+relay/dashboard-store.json*
+relay/intel-feed*.json
+relay/recent-sales.json
+relay/social-feed.json
+relay/scheduled-prompts.json
+relay/expenses-*.json
+relay/material-costs.json

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "intel-ex-001",
+    "title": "Local inference speeds improve again with next quantization format",
+    "summary": "New quantization method cuts VRAM usage ~15% at the same quality. Worth benchmarking on your existing hardware before buying more GPUs.",
+    "category": "ai-news",
+    "importance": "hot",
+    "source": "https://ollama.ai",
+    "sourceLabel": "Ollama Release Notes",
+    "date": "2026-12-22",
+    "addedBy": "agent"
+  },
+  {
+    "id": "intel-ex-002",
+    "title": "Agentic workflow platforms add native scheduling features",
+    "summary": "Two major automation platforms shipped built-in cron/scheduler modules this month. Reduces the need for custom scheduling glue in agent stacks.",
+    "category": "trends",
+    "importance": "notable",
+    "source": "",
+    "sourceLabel": "Industry Report",
+    "date": "2026-12-20",
+    "addedBy": "agent"
+  },
+  {
+    "id": "intel-ex-003",
+    "title": "Competitor 'ExampleCo' expanded its product catalog by 30% this quarter",
+    "summary": "Spotted many new listings and aggressive pricing. Watch their review velocity — it signals whether quality is holding at scale.",
+    "category": "competitor",
+    "importance": "notable",
+    "source": "https://example.com",
+    "sourceLabel": "Marketplace",
+    "date": "2026-12-18",
+    "addedBy": "agent"
+  },
+  {
+    "id": "intel-ex-004",
+    "title": "B2B demand spike for custom small-batch manufacturing",
+    "summary": "Multiple forum threads and direct inquiries this month for custom parts at $50–200 per piece. Could be a high-margin vertical with batch ordering.",
+    "category": "opportunity",
+    "importance": "hot",
+    "source": "",
+    "sourceLabel": "Market Research",
+    "date": "2026-12-24",
+    "addedBy": "agent"
+  }
+]

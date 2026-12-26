@@ -1,0 +1,17 @@
+{
+  "name": "openclaw-mission-control-relay",
+  "version": "2026.3.4",
+  "description": "Mission Control relay server — bridges browser dashboard to OpenClaw Gateway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^5.2.1",
+    "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2",
+    "ws": "^8.19.0"
+  }
+}

@@ -1,0 +1,723 @@
+{
+  "credit": "source list adapted from koala73/worldmonitor live-video-sources.ts (AGPL; public URLs only)",
+  "NEWS_SOURCES": [
+    {
+      "id": "google-us",
+      "name": "Google News US",
+      "url": "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en",
+      "category": "us",
+      "enabled": true
+    },
+    {
+      "id": "fox",
+      "name": "Fox News",
+      "url": "https://moxie.foxnews.com/google-publisher/latest.xml",
+      "category": "us",
+      "enabled": true
+    },
+    {
+      "id": "cbs",
+      "name": "CBS News",
+      "url": "https://www.cbsnews.com/latest/rss/main",
+      "category": "us",
+      "enabled": true
+    },
+    {
+      "id": "npr",
+      "name": "NPR",
+      "url": "https://feeds.npr.org/1001/rss.xml",
+      "category": "us",
+      "enabled": true
+    },
+    {
+      "id": "bbc-world",
+      "name": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "category": "world",
+      "enabled": true
+    },
+    {
+      "id": "wsj-markets",
+      "name": "WSJ Markets",
+      "url": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml",
+      "category": "business",
+      "enabled": true
+    },
+    {
+      "id": "cnn",
+      "name": "CNN (via Google)",
+      "url": "https://news.google.com/rss/search?q=site:cnn.com&hl=en-US&gl=US&ceid=US:en",
+      "category": "world",
+      "enabled": true
+    },
+    {
+      "id": "ap",
+      "name": "AP (via Google)",
+      "url": "https://news.google.com/rss/search?q=site:apnews.com&hl=en-US&gl=US&ceid=US:en",
+      "category": "world",
+      "enabled": true
+    },
+    {
+      "id": "yahoo",
+      "name": "Yahoo News",
+      "url": "https://news.yahoo.com/rss/",
+      "category": "us",
+      "enabled": true
+    },
+    {
+      "id": "abc",
+      "name": "ABC News",
+      "url": "https://abcnews.go.com/abcnews/topstories",
+      "category": "us",
+      "enabled": true
+    }
+  ],
+  "STREAMS": [
+    {
+      "slot": "bloomberg",
+      "label": "Bloomberg Television",
+      "kind": "news",
+      "youtubeId": "QB5BNdBFujE",
+      "channelId": "UCIALMKvObZNtJ6AmdCLP7Lg",
+      "enabled": true
+    },
+    {
+      "slot": "sky",
+      "label": "Sky News",
+      "kind": "news",
+      "youtubeId": "xDWQ3LkccY8",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "euronews",
+      "label": "Euronews",
+      "kind": "news",
+      "youtubeId": "pykpO5kQJ98",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "dw",
+      "label": "DW News",
+      "kind": "news",
+      "youtubeId": "LuKwFajn37U",
+      "channelId": "UCknLrEdhRCp1aegoMqRaCZg",
+      "enabled": true
+    },
+    {
+      "slot": "cnn",
+      "label": "CNN Headlines 24/7",
+      "kind": "news",
+      "youtubeId": "GotlA1KKWoo",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "france24",
+      "label": "France 24 English",
+      "kind": "news",
+      "youtubeId": "HvZt-nh9sGg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "alarabiya",
+      "label": "Al Arabiya",
+      "kind": "news",
+      "youtubeId": "n7eQejkXbnM",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "aljazeera",
+      "label": "Al Jazeera English",
+      "kind": "news",
+      "youtubeId": "gCNeDWCI0vo",
+      "channelId": "UCNye-wNBqNL5ZzHSJj3l8Bg",
+      "enabled": true
+    },
+    {
+      "slot": "yahoo",
+      "label": "Yahoo News (Live)",
+      "kind": "news",
+      "youtubeId": "KQp-e_XQnDE",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "nasa",
+      "label": "NASA (Live)",
+      "kind": "news",
+      "youtubeId": "fO9e9jnhYK8",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "newsmax",
+      "label": "Newsmax",
+      "kind": "news",
+      "youtubeId": "RNNFrG4KbH0",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "abc-news",
+      "label": "ABC News (Live)",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCBi2mrWuNuyYy4gbM6fU18Q",
+      "enabled": true
+    },
+    {
+      "slot": "nbc-news",
+      "label": "NBC News NOW",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCeY0bbntWzzVIaj2z3QigXg",
+      "enabled": true
+    },
+    {
+      "slot": "cbc-news",
+      "label": "CBC News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCuFFtHWoLl5fauMMD5Ww2jA",
+      "enabled": true
+    },
+    {
+      "slot": "france24-en",
+      "label": "France 24 English (alt)",
+      "kind": "news",
+      "youtubeId": "HvZt-nh9sGg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "trt-haber",
+      "label": "TRT Haber",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCBgTP2LOFVPmq15W-RH-WXA",
+      "enabled": true
+    },
+    {
+      "slot": "ntv-turkey",
+      "label": "NTV Turkey",
+      "kind": "news",
+      "youtubeId": "pqq5c6k70kk",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cnn-turk",
+      "label": "CNN Türk",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCV6zcRug6Hqp1UX_FdyUeBg",
+      "enabled": true
+    },
+    {
+      "slot": "tvp-info",
+      "label": "TVP Info",
+      "kind": "news",
+      "youtubeId": "3jKb-uThfrg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "telewizja-republika",
+      "label": "Telewizja Republika",
+      "kind": "news",
+      "youtubeId": "dzntyCTgJMQ",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cnn-brasil",
+      "label": "CNN Brasil",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCvdwhh_fDyWccR42-rReZLw",
+      "enabled": true
+    },
+    {
+      "slot": "record-news",
+      "label": "Record News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCuiLR4p6wQ3xLEm15pEn1Xw",
+      "enabled": true
+    },
+    {
+      "slot": "tn-argentina",
+      "label": "TN Argentina",
+      "kind": "news",
+      "youtubeId": "cb12KmMMDJA",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "c5n",
+      "label": "C5N",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCFgk2Q2mVO1BklRQhSv6p0w",
+      "enabled": true
+    },
+    {
+      "slot": "milenio",
+      "label": "Milenio",
+      "kind": "news",
+      "youtubeId": "oPy8a-TCjzA",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "noticias-caracol",
+      "label": "Noticias Caracol",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UC2Xq2PK-got3Rtz9ZJ32hLQ",
+      "enabled": true
+    },
+    {
+      "slot": "ntn24",
+      "label": "NTN24",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCEJs1fTF3KszRJGxJY14VrA",
+      "enabled": true
+    },
+    {
+      "slot": "t13",
+      "label": "T13",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCsRnhjcUCR78Q3Ud6OXCTNg",
+      "enabled": true
+    },
+    {
+      "slot": "cgtn-espanol",
+      "label": "CGTN Español",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCd94YCD7yp6d-YZSRYWyeFA",
+      "enabled": true
+    },
+    {
+      "slot": "tbs-news",
+      "label": "TBS News",
+      "kind": "news",
+      "youtubeId": "Anr15FA9OCI",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "ann-news",
+      "label": "ANN News",
+      "kind": "news",
+      "youtubeId": "coYw-eVU0Ks",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "ntv-news",
+      "label": "NTV News",
+      "kind": "news",
+      "youtubeId": "t9kwjZBLI-A",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cti-news",
+      "label": "CTi News",
+      "kind": "news",
+      "youtubeId": "-YExqG4Llcw",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "wion",
+      "label": "WION",
+      "kind": "news",
+      "youtubeId": "X-7LAkvfA5s",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cgtn",
+      "label": "CGTN",
+      "kind": "news",
+      "youtubeId": "0i7n3r01L2U",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cna-asia",
+      "label": "CNA Asia",
+      "kind": "news",
+      "youtubeId": "XWq5kBlakcQ",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "nhk-world",
+      "label": "NHK World",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCSPEjw8F2nQDtmUKPFNF7_A",
+      "enabled": true
+    },
+    {
+      "slot": "india-today",
+      "label": "India Today",
+      "kind": "news",
+      "youtubeId": "sYZtOFzM78M",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "abp-news",
+      "label": "ABP News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCRWFSbif-RFENbBrSiez1DA",
+      "enabled": true
+    },
+    {
+      "slot": "iran-intl",
+      "label": "Iran International",
+      "kind": "news",
+      "youtubeId": "5JDxjsAVaGk",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "cgtn-arabic",
+      "label": "CGTN Arabic",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCQmJk0ErE_FiorcLBsDKORA",
+      "enabled": true
+    },
+    {
+      "slot": "asharq-news",
+      "label": "Asharq News",
+      "kind": "news",
+      "youtubeId": "f6VpkfV7m4Y",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "aljazeera-arabic",
+      "label": "Al Jazeera Arabic",
+      "kind": "news",
+      "youtubeId": "bNyUyrR0PHo",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "al-qahera-news",
+      "label": "Al Qahera News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCktyejXTxWaKfrgp1Oq7CMQ",
+      "enabled": true
+    },
+    {
+      "slot": "rudaw",
+      "label": "Rudaw",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCAUHoE2Ykw0sguyi5AjhrjQ",
+      "enabled": true
+    },
+    {
+      "slot": "africanews",
+      "label": "Africanews",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UC1_E8NeF5QHY2dtdLRBCCLA",
+      "enabled": true
+    },
+    {
+      "slot": "channels-tv",
+      "label": "Channels TV",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCEXGDNclvmg6RW0vipJYsTQ",
+      "enabled": true
+    },
+    {
+      "slot": "ktn-news",
+      "label": "KTN News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCKVsdeoHExltrWMuK0hOWmg",
+      "enabled": true
+    },
+    {
+      "slot": "arise-news",
+      "label": "Arise News",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCyEJX-kSj0kOOCS7Qlq2G7g",
+      "enabled": true
+    },
+    {
+      "slot": "welt",
+      "label": "WELT",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCZMsvbAhhRblVGXmEXW8TSA",
+      "enabled": true
+    },
+    {
+      "slot": "euronews-fr",
+      "label": "Euronews Français",
+      "kind": "news",
+      "youtubeId": "NiRIbKwAejk",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "euronews-gr",
+      "label": "Euronews Greece",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UC8HJZNfDPoySgW9DN3YGNaA",
+      "enabled": true
+    },
+    {
+      "slot": "france24-fr",
+      "label": "France 24 Français",
+      "kind": "news",
+      "youtubeId": "a47ckXKZjxI",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "france-info",
+      "label": "France Info",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCO6K_kkdP-lnSCiO3tPx7WA",
+      "enabled": true
+    },
+    {
+      "slot": "bfmtv",
+      "label": "BFM TV",
+      "kind": "news",
+      "youtubeId": null,
+      "channelId": "UCXwDLMDV86ldKoFVc_g8P0g",
+      "enabled": true
+    },
+    {
+      "slot": "abc-news-au",
+      "label": "ABC News (AU)",
+      "kind": "news",
+      "youtubeId": "vOTiJkg1voo",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "jerusalem",
+      "label": "Jerusalem Webcam",
+      "kind": "webcam",
+      "city": "Jerusalem",
+      "youtubeId": "zp6LNSoq000",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "middle-east",
+      "label": "Middle East Webcam",
+      "kind": "webcam",
+      "city": null,
+      "youtubeId": "AkqGOcpDvZU",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "mecca",
+      "label": "Mecca Webcam",
+      "kind": "webcam",
+      "city": "Mecca",
+      "youtubeId": "eC4LfEVxvKg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "istanbul",
+      "label": "Istanbul Webcam",
+      "kind": "webcam",
+      "city": "Istanbul",
+      "youtubeId": "bbVe5h7X3uw",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "medina",
+      "label": "Medina Webcam",
+      "kind": "webcam",
+      "city": "Medina",
+      "youtubeId": "naaOMgZbIHQ",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "kyiv",
+      "label": "Kyiv Webcam",
+      "kind": "webcam",
+      "city": "Kyiv",
+      "youtubeId": "e2gC37ILQmk",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "paris",
+      "label": "Paris Webcam",
+      "kind": "webcam",
+      "city": "Paris",
+      "youtubeId": "-xzg3wujOVM",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "st-petersburg",
+      "label": "St. Petersburg Webcam",
+      "kind": "webcam",
+      "city": "St. Petersburg",
+      "youtubeId": "CjtIYbmVfck",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "london",
+      "label": "London Webcam",
+      "kind": "webcam",
+      "city": "London",
+      "youtubeId": "zMCea32gpmg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "washington",
+      "label": "Washington DC Webcam",
+      "kind": "webcam",
+      "city": "Washington",
+      "youtubeId": "oDCAAfOSqvA",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "new-york",
+      "label": "New York Webcam",
+      "kind": "webcam",
+      "city": "New York",
+      "youtubeId": "JQ_jwk_7OVE",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "los-angeles",
+      "label": "Los Angeles Webcam",
+      "kind": "webcam",
+      "city": "Los Angeles",
+      "youtubeId": "EO_1LWqsCNE",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "miami",
+      "label": "Miami Webcam",
+      "kind": "webcam",
+      "city": "Miami",
+      "youtubeId": "WT69M210Z18",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "taipei",
+      "label": "Taipei Webcam",
+      "kind": "webcam",
+      "city": "Taipei",
+      "youtubeId": "z_fY1pj1VBw",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "shanghai",
+      "label": "Shanghai Webcam",
+      "kind": "webcam",
+      "city": "Shanghai",
+      "youtubeId": "Z-g8M1QGKbg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "tokyo",
+      "label": "Tokyo Webcam",
+      "kind": "webcam",
+      "city": "Tokyo",
+      "youtubeId": "_k-5U7IeK8g",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "seoul",
+      "label": "Seoul Webcam",
+      "kind": "webcam",
+      "city": "Seoul",
+      "youtubeId": "vk5BHoDxXf0",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "sydney",
+      "label": "Sydney Webcam",
+      "kind": "webcam",
+      "city": "Sydney",
+      "youtubeId": "5uZa3-RMFos",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "iss-earth",
+      "label": "ISS Earth-view Webcam",
+      "kind": "webcam",
+      "city": null,
+      "youtubeId": "M3HKLzjvKPc",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "nasa-live",
+      "label": "NASA Live Stream",
+      "kind": "webcam",
+      "city": null,
+      "youtubeId": "awQzjn72bI0",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "space-x",
+      "label": "SpaceX Starbase/Space Coast Webcam",
+      "kind": "webcam",
+      "city": null,
+      "youtubeId": "mhJRzQsLZGg",
+      "channelId": null,
+      "enabled": true
+    },
+    {
+      "slot": "space-walk",
+      "label": "Space Walk Webcam",
+      "kind": "webcam",
+      "city": null,
+      "youtubeId": "fO9e9jnhYK8",
+      "channelId": null,
+      "enabled": true
+    }
+  ]
+}

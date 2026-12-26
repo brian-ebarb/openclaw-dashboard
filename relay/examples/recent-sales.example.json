@@ -1,0 +1,23 @@
+[
+  {
+    "id": "rs_ex_1",
+    "product": "Example Product A",
+    "qty": 2,
+    "date": "2026-12-23",
+    "note": "Example row — replace with your own sales"
+  },
+  {
+    "id": "rs_ex_2",
+    "product": "Example Product B",
+    "qty": 1,
+    "date": "2026-12-24",
+    "note": ""
+  },
+  {
+    "id": "rs_ex_3",
+    "product": "Example Product C",
+    "qty": 5,
+    "date": "2026-12-25",
+    "note": "Repeat customer"
+  }
+]

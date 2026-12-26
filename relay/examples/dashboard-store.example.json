@@ -1,0 +1,147 @@
+{
+  "activity": [
+    {
+      "text": "🦞 Mission Control example store — replace with your own data",
+      "ts": 1792979412145
+    }
+  ],
+  "priorities": [
+    {
+      "text": "Review the Intel tab feed",
+      "done": false
+    },
+    {
+      "text": "Set up the Shop tab link portals",
+      "done": false
+    },
+    {
+      "text": "Connect the relay to your OpenClaw Gateway",
+      "done": true
+    }
+  ],
+  "dash_todo": [
+    {
+      "id": "t1",
+      "text": "Read the README quick start",
+      "done": false
+    },
+    {
+      "id": "t2",
+      "text": "Copy the example data files into relay/",
+      "done": false
+    }
+  ],
+  "kanban": [
+    {
+      "id": "ex-card-1",
+      "created": 1792979412145,
+      "title": "Draft the launch checklist",
+      "desc": "Example kanban card — drag between Backlog / In Progress / Done",
+      "priority": "high",
+      "column": "backlog",
+      "store": "shop"
+    },
+    {
+      "id": "ex-card-2",
+      "created": 1792893012145,
+      "title": "Audit Studio project statuses",
+      "desc": "",
+      "priority": "medium",
+      "column": "inprogress",
+      "store": "studio"
+    }
+  ],
+  "cc_agents": [
+    {
+      "id": "alex",
+      "clawId": "alex",
+      "name": "Alex",
+      "role": "Research & market intel",
+      "model": {
+        "primary": "local/default"
+      },
+      "type": "worker",
+      "default": false
+    },
+    {
+      "id": "sam",
+      "clawId": "sam",
+      "name": "Sam",
+      "role": "Engineering & deployments",
+      "model": {
+        "primary": "local/default"
+      },
+      "type": "worker",
+      "default": true
+    }
+  ],
+  "cc_decisions": [
+    {
+      "id": "dec-ex-1",
+      "date": "2026-12-01",
+      "question": "Which channel should we prioritize first?",
+      "summary": "Example decision record. Focus on the shop channel first, revisit the studio channel next quarter.",
+      "agents": [
+        "alex",
+        "sam"
+      ]
+    }
+  ],
+  "cc_meta": {
+    "tasksDispatched": 0
+  },
+  "biz_tabs": [
+    {
+      "id": "shop",
+      "name": "Shop",
+      "icon": "🏪",
+      "subtitle": "Store & social links",
+      "widgets": [
+        {
+          "type": "links",
+          "storageKey": "portal_links_shop",
+          "title": "Store & Social Links"
+        },
+        {
+          "type": "recent-sales"
+        },
+        {
+          "type": "items",
+          "storageKey": "shop_products",
+          "title": "Product Development",
+          "checks": "proddev",
+          "statuses": "proddev"
+        },
+        {
+          "type": "notes",
+          "title": "Shop Notes"
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "name": "Studio",
+      "icon": "💻",
+      "subtitle": "Dev & hosting links",
+      "widgets": [
+        {
+          "type": "links",
+          "storageKey": "portal_links_studio",
+          "title": "Dev & Hosting Links"
+        },
+        {
+          "type": "items",
+          "storageKey": "studio_projects",
+          "title": "Projects",
+          "checks": "studio",
+          "statuses": "studio"
+        },
+        {
+          "type": "notes",
+          "title": "Studio Notes"
+        }
+      ]
+    }
+  ],
+  "activeTab": "dashboard"
+}
