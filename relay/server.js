@@ -25,6 +25,48 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
  *                              cannot publish scheduled posts or send scheduled prompts.
  */
 
+/* ============================================================
+   SECTION MAP — grep-friendly index of this file (top → bottom)
+   ------------------------------------------------------------
+   CONFIGURATION ......... CFG (env-derived host/port/token/ports)
+   DEVICE IDENTITY ....... Ed25519 keypair persistence + signed
+                           device payloads for gateway pairing
+   STATE ................. what the relay knows about the gateway
+   GATEWAY RPC ........... WS client: connect/challenge, gwRpc(),
+                           event subscriptions, health/sessions/
+                           presence polling, reconnect
+   EVENT STREAM .......... handleGwEvent + event ring buffer
+   BROWSER WEBSOCKET ..... browserClients + broadcastToBrowsers
+   HTTP ROUTES ...........
+     /api/status         gateway status snapshot
+     /api/sessions       session list, /api/sessions/active
+     /api/presence       presence snapshot; /api/events ring buffer
+     /api/tasks/*        create/complete task helpers
+     /api/agents         agent roster (OpenClaw)
+     /api/chat           chat send; /api/chat/history/:agentId;
+                         /api/session-history/*sessionKey
+     /api/rpc            generic gateway RPC passthrough
+     /api/intel          intel feed CRUD (+ file-backed store)
+     /api/social-feed    agent social suggestion feed CRUD
+     /api/confirmed-posts posts confirmed for scheduled delivery
+     /api/scheduled-prompts prompt scheduler CRUD
+     /api/wp-categories  WordPress category list
+     /api/recent-sales   manual sale log CRUD
+     /mc/status          gateway status (legacy MC route)
+     /mc/data            dashboard state store; /mc/activity
+     /api/expenses/*     overhead + selling cost CRUD
+     /api/material-costs product/material CRUD + import/export
+     /api/diag           full diagnostic dump
+     /api/approval-queues approval queue file browse/edit
+     /api/world/*        news, sources, streams, brief (world feeds)
+     /openclaw/*         status + agents (legacy)
+     /sello-asset/*      n8n asset passthrough proxy
+   APPROVAL QUEUES ....... discoverAgentQueues + queue file routes
+   SELLO IFRAME PROXY .... strips X-Frame-Options for /sello
+   WORLD FEEDS ........... news/source/streams data layer + cache
+   SERVER STARTUP ........ http server, ws upgrade, schedulers
+   ============================================================ */
+
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
@@ -107,6 +149,7 @@ const pendingRpc = new Map();  // id → { resolve, reject, timer }
 const DEVICE_KEY_PATH = path.join(__dirname, '.device-keypair.json');
 let deviceKeys = null;
 
+/** Load the persisted Ed25519 device keypair from disk, or generate and save a new one. */
 function loadOrCreateDeviceKeys() {
   if (deviceKeys) return deviceKeys;
   try {
@@ -325,7 +368,10 @@ function gwScheduleReconnect() {
   gwReconnectTimer = setTimeout(() => { gwReconnectTimer = null; gwConnect(); }, delay);
 }
 
-/* ── RPC call helper ── */
+/** Send a gateway RPC request and resolve with the result; rejects on WS-down or 10s timeout.
+ * @param {string} method — gateway RPC method name
+ * @param {object} [params] — method parameters
+ * @returns {Promise<object>} result payload */
 function gwRpc(method, params = {}) {
   return new Promise((resolve, reject) => {
     if (!gwWs || gwWs.readyState !== WebSocket.OPEN) return reject(new Error('GW not connected'));
@@ -651,6 +697,7 @@ function getFullState() {
    ──────────────────────────────────────────────────────────── */
 const browserClients = new Set();
 
+/** JSON-serialize msg and send it to every connected browser client (counts live sends). */
 function broadcastToBrowsers(msg) {
   const json = JSON.stringify(msg);
   let sent = 0;
@@ -871,6 +918,7 @@ app.post('/api/rpc', async (req, res) => {
 const INTEL_FEED_PATH = process.env.INTEL_FEED_PATH
   || path.join(__dirname, 'intel-feed.json');
 
+/** Read the intel feed file; returns [] if missing/unreadable. Accepts a bare array or {items:[…]}. */
 function readIntelFeed() {
   try {
     if (!fs.existsSync(INTEL_FEED_PATH)) return [];
@@ -883,6 +931,7 @@ function readIntelFeed() {
   }
 }
 
+/** Write the intel feed file; returns true on success, false (and logs) on write error. */
 function writeIntelFeed(items) {
   try {
     fs.writeFileSync(INTEL_FEED_PATH, JSON.stringify(items, null, 2), 'utf-8');
@@ -1038,12 +1087,14 @@ const CONFIRMED_POSTS_PATH = process.env.CONFIRMED_POSTS_PATH
 const SCHEDULED_PROMPTS_PATH = process.env.SCHEDULED_PROMPTS_PATH
   || path.join(__dirname, 'scheduled-prompts.json');
 
+/** Read scheduled prompts from disk; [] on missing/invalid file. */
 function readScheduledPrompts() {
   try {
     if (!fs.existsSync(SCHEDULED_PROMPTS_PATH)) return [];
     return JSON.parse(fs.readFileSync(SCHEDULED_PROMPTS_PATH, 'utf-8')) || [];
   } catch { return []; }
 }
+/** Write scheduled prompts to disk; true on success, false (and logs) on error. */
 function writeScheduledPrompts(prompts) {
   try { fs.writeFileSync(SCHEDULED_PROMPTS_PATH, JSON.stringify(prompts, null, 2), 'utf-8'); return true; }
   catch (e) { console.error('[ScheduledPrompts] Write error:', e.message); return false; }
@@ -1052,6 +1103,7 @@ function writeScheduledPrompts(prompts) {
 const RECENT_SALES_PATH = process.env.RECENT_SALES_PATH
   || path.join(__dirname, 'recent-sales.json');
 
+/** Read the social feed file; returns [] if missing/unreadable. */
 function readSocialFeed() {
   try {
     if (!fs.existsSync(SOCIAL_FEED_PATH)) return [];
@@ -1064,6 +1116,7 @@ function readSocialFeed() {
   }
 }
 
+/** Write the social feed file; true on success, false (and logs) on error. */
 function writeSocialFeed(items) {
   try {
     fs.writeFileSync(SOCIAL_FEED_PATH, JSON.stringify(items, null, 2), 'utf-8');
@@ -1157,6 +1210,7 @@ app.patch('/api/social-feed/:id', (req, res) => {
    CONFIRMED POSTS — posts the user has explicitly confirmed for scheduled delivery
    ─────────────────────────────────────────────────────────────────────────── */
 
+/** Read confirmed posts from disk; [] on missing/invalid file. */
 function readConfirmedPosts() {
   try {
     if (!fs.existsSync(CONFIRMED_POSTS_PATH)) return [];
@@ -1167,6 +1221,7 @@ function readConfirmedPosts() {
   }
 }
 
+/** Write confirmed posts to disk; true on success, false (and logs) on error. */
 function writeConfirmedPosts(posts) {
   try {
     fs.writeFileSync(CONFIRMED_POSTS_PATH, JSON.stringify(posts, null, 2), 'utf-8');
@@ -1316,6 +1371,7 @@ app.get('/api/wp-categories', async (req, res) => {
    RECENT SALES — manual sale log used to inform social content suggestions
    ─────────────────────────────────────────────────────────────────────────── */
 
+/** Read the recent-sales log; [] on missing/invalid file. */
 function readRecentSales() {
   try {
     if (!fs.existsSync(RECENT_SALES_PATH)) return [];
@@ -1326,6 +1382,7 @@ function readRecentSales() {
   }
 }
 
+/** Write the recent-sales log; true on success, false (and logs) on error. */
 function writeRecentSales(items) {
   try {
     fs.writeFileSync(RECENT_SALES_PATH, JSON.stringify(items, null, 2), 'utf-8');
@@ -1476,10 +1533,12 @@ const OVERHEAD_PATH  = path.join(__dirname, 'expenses-overhead.json');
 const SELLING_PATH   = path.join(__dirname, 'expenses-selling.json');
 const MATERIALS_PATH = path.join(__dirname, 'material-costs.json');
 
+/** Parse a JSON file, returning defaultVal when missing or invalid. */
 function readJsonFile(filePath, defaultVal) {
   try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); }
   catch { return defaultVal; }
 }
+/** Write data as pretty-printed JSON (2-space indent). Throws on write error. */
 function writeJsonFile(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
 }
@@ -1655,10 +1714,12 @@ app.get('/api/diag', (req, res) => {
 /* /mc/data — server-side persistence for dashboard state */
 const DASHBOARD_STORE_PATH = path.join(__dirname, 'dashboard-store.json');
 
+/** Read the dashboard state store ({} when missing/invalid). */
 function readDashboardStore() {
   try { return JSON.parse(fs.readFileSync(DASHBOARD_STORE_PATH, 'utf8')); }
   catch { return {}; }
 }
+/** Write the dashboard state store as pretty-printed JSON. */
 function writeDashboardStore(data) {
   fs.writeFileSync(DASHBOARD_STORE_PATH, JSON.stringify(data, null, 2));
 }
@@ -1988,6 +2049,7 @@ app.get('/embed-asset/*assetPath', async (req, res) => {
 const WORLD_SOURCES_PATH = path.join(__dirname, 'world-sources.json');
 const WORLD_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
+/** Load world feed sources from disk; falls back to defaults on missing/invalid file. */
 function loadWorldSources() {
   try {
     const raw = JSON.parse(fs.readFileSync(WORLD_SOURCES_PATH, 'utf-8'));
@@ -2001,6 +2063,7 @@ function loadWorldSources() {
   }
 }
 
+/** Save world feed sources to disk; returns true/false for write success. */
 function saveWorldSources(data) {
   try {
     fs.writeFileSync(WORLD_SOURCES_PATH, JSON.stringify(data, null, 2) + '\n', 'utf-8');
@@ -2014,12 +2077,14 @@ function saveWorldSources(data) {
 // In-memory caches only (no disk persistence)
 const WORLD_CACHE = new Map(); // key -> { at:number, data:any }
 
+/** Cache lookup — returns the stored value when younger than ttlMs, else null. */
 function worldCacheGet(key, ttlMs) {
   const hit = WORLD_CACHE.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.data;
   return null;
 }
 
+/** Cache store — saves data under key with a fresh timestamp for TTL checks. */
 function worldCacheSet(key, data) {
   WORLD_CACHE.set(key, { at: Date.now(), data });
   return data;
