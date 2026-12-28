@@ -17459,7 +17459,7 @@ function opsSendChat() {
               s.innerHTML = '<span style="color:var(--text-muted);font-style:italic">No response received.</span> <button class="ops-retry-btn" onclick="opsSendChat()">↺ Retry</button>';
               s.removeAttribute('id');
             } else {
-              s.textContent = full; s.removeAttribute('id');
+              s.innerHTML = mdToHtml(full); s.removeAttribute('id');
               opsInsertToolBlock(aid); opsClearToolActivityLine(aid); delete OPS._toolActivity[aid];
             }
           }
@@ -17481,7 +17481,7 @@ function opsSendChat() {
             } else if (d.type === 'done') {
               if (!full && d.text) full = d.text;
               if (s && full) {
-                s.textContent = full;
+                s.innerHTML = mdToHtml(full);
                 TTS.speak(full);
                 addActivityInternal(`🦞 Chat: [${aname}] "${full.slice(0,60)}${full.length>60?'…':''}"`);
                 OPS._lastSseAgent = aid; OPS._lastSseTs = Date.now();
@@ -17686,7 +17686,7 @@ function opsMaybeUpdateChat(evt) {
       if (OPS._pendingSseDoneTimer) { clearTimeout(OPS._pendingSseDoneTimer); OPS._pendingSseDoneTimer = null; }
       OPS._pendingSseDoneAgent = null;
       const ps = opsQ('opsStreamOut');
-      if (ps) { ps.textContent = _pt; ps.removeAttribute('id'); }
+      if (ps) { ps.innerHTML = mdToHtml(_pt); ps.removeAttribute('id'); }
       const _pcl = opsQ('opsCL'); if (_pcl) _pcl.scrollTop = _pcl.scrollHeight;
       TTS.speak(_pt);
       const _pag = OPS.agents.find(a => a.id === agentId);
@@ -17701,7 +17701,7 @@ function opsMaybeUpdateChat(evt) {
     const _t = _extractText(p);
     if (_t) {
       const s = opsQ('opsStreamOut');
-      if (s) { s.textContent = _t; s.removeAttribute('id'); }
+      if (s) { s.innerHTML = mdToHtml(_t); s.removeAttribute('id'); }
       const _cl = opsQ('opsCL'); if (_cl) _cl.scrollTop = _cl.scrollHeight;
       OPS.streaming = false;
       opsInsertToolBlock(agentId); opsClearToolActivityLine(agentId); delete OPS._toolActivity[agentId];
