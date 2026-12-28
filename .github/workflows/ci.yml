@@ -31,4 +31,4 @@ jobs:
 
       - name: Relay test suite
         working-directory: relay
-        run: node --test test/*.test.mjs
+        run: node --test --test-concurrency=1 test/*.test.mjs
