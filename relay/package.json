@@ -4,7 +4,8 @@
   "description": "Mission Control relay server — bridges browser dashboard to OpenClaw Gateway",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",
