@@ -7141,6 +7141,7 @@ const MC_SERVER = {
   _pingTimer:  null,
   _backupTimer:null,
   _weatherTimer:null,
+  _loaded:     false,
 
   // All localStorage keys that should be synced to the server backup
   SYNC_KEYS: [
@@ -7152,7 +7153,14 @@ const MC_SERVER = {
     'mc_user_name',
     'mc_font_scale', 'mc_ops_text',
     'mc_tab_order',
+    'schedule_recurring','dash_todo','cc_tasks',
+    'shop_products','studio_projects',
+    'mc_glass_settings','intel_custom_sources',
+    'fbFollowers','igFollowers',
   ],
+
+  // localStorage keys that should be synced by PREFIX (e.g. 'schedule_<date>', 'portal_links_<tabId>')
+  SYNC_PREFIXES: ['schedule_', 'portal_links_'],
 
   /* ── Low-level fetch with timeout ─────────────────────────── */
   async _fetch(path, opts = {}, timeoutMs = 6000) {
@@ -7221,19 +7229,22 @@ const MC_SERVER = {
       // Record server timestamp so startup can decide whether to push or pull
       try { localStorage.setItem('_serverSavedAt', String(serverData._savedAt || 0)); } catch {}
 
+      // Restore ALL keys present in the server blob (except the metadata
+      // timestamp). The blob can only contain what backup() sent, so prefix
+      // keys (schedule_<date>, portal_links_<tabId>) are handled automatically.
       let restoredCount = 0;
-      this.SYNC_KEYS.forEach(key => {
-        if (serverData[key] !== undefined) {
-          try {
-            localStorage.setItem(key, JSON.stringify(serverData[key]));
-            restoredCount++;
-          } catch { /* quota exceeded etc */ }
-        }
+      Object.keys(serverData).forEach(key => {
+        if (key === '_savedAt') return;
+        try {
+          localStorage.setItem(key, JSON.stringify(serverData[key]));
+          restoredCount++;
+        } catch { /* quota exceeded etc */ }
       });
 
       if (restoredCount > 0) {
         console.info(`[MC Server] Synced ${restoredCount} key(s) from server`);
       }
+      this._loaded = true;
     } catch (err) {
       console.warn('[MC Server] loadData failed:', err.message);
     }
@@ -7244,12 +7255,19 @@ const MC_SERVER = {
     if (!this.online) return;
     try {
       const payload = {};
-      this.SYNC_KEYS.forEach(key => {
+      // Collect every localStorage key that is in SYNC_KEYS or starts with
+      // one of the SYNC_PREFIXes (iterate localStorage keys, filter).
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const sync = this.SYNC_KEYS.includes(key)
+          || this.SYNC_PREFIXES.some(p => key.startsWith(p));
+        if (!sync) continue;
         const v = localStorage.getItem(key);
         if (v !== null) {
           try { payload[key] = JSON.parse(v); } catch { payload[key] = v; }
         }
-      });
+      }
 
       const res = await this._fetch('/mc/data', {
         method:  'POST',
@@ -7339,6 +7357,16 @@ const MC_SERVER = {
 
     // Initial ping → on success, loadData + fetchWeather are called inside ping()
     await this.ping();
+
+    // On a fresh browser this.initialized is false during the ping above, so
+    // ping() does NOT load. Explicitly hydrate from the server BEFORE the
+    // startup-push check. loadData() never sets _dirty and never bumps
+    // _localUpdatedAt, so it cannot trigger a clobbering push.
+    if (this.online && !this._loaded) {
+      await this.loadData();
+      await this.fetchWeather();
+    }
+
     this.initialized = true;
 
     // Push local data to server if it's newer than what the server has.
