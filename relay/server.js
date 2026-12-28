@@ -19,10 +19,15 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
  *   OC_HOST / OC_PORT          Gateway host and port (default localhost:18789)
  *   OC_TOKEN                   Gateway token
  *   RELAY_PORT                 Relay HTTP port (default 3001)
- *   SCHEDULER_ENABLED          Set to '0' to disable the post and prompt schedulers.
- *                              Default (unset) = schedulers ON, so the live host behaves
- *                              exactly as before. Use '0' for any test/dev relay so it
- *                              cannot publish scheduled posts or send scheduled prompts.
+ *   RELAY_BIND                 Interface to bind (default 127.0.0.1 — localhost only)
+ *   RELAY_AUTH_TOKEN           Shared secret. When set, /api/*, /mc/*, /openclaw/* and
+ *                              the /ws upgrade require it (Bearer header, X-Relay-Token,
+ *                              relay_token cookie, or ?token=<token> on /ws). When unset,
+ *                              the relay is UNAUTHENTICATED (dev mode, localhost only).
+ *   SCHEDULER_ENABLED          Set to '1' to enable the post and prompt schedulers.
+ *                              Default (unset) = schedulers OFF. Enable only on the live
+ *                              host; leave off for any test/dev relay so it can never
+ *                              publish scheduled posts or send scheduled prompts.
  */
 
 /* ============================================================
@@ -70,6 +75,7 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
+const { requireRelayToken, verifyWsUpgrade, getToken: getRelayToken, extractToken, tokenEquals } = require('./auth');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -90,6 +96,7 @@ const CFG = {
   GW_PORT:  parseInt(process.env.OC_PORT  || '18789', 10),
   GW_TOKEN: process.env.OC_TOKEN,
   RELAY_PORT: parseInt(process.env.RELAY_PORT || '3001', 10),
+  RELAY_BIND: process.env.RELAY_BIND || '127.0.0.1',
   POLL_MS:    30000,   // how often to poll health/sessions/presence (fallback — event subscriptions are primary)
   MAX_EVENTS: 1000,    // ring-buffer size for gateway events
   RECONNECT_MS: 5000,  // gateway WS reconnect delay
@@ -104,6 +111,9 @@ const GW_HTTP_URL = `http://${CFG.GW_HOST}:${CFG.GW_PORT}`;
 console.log(`\n🦞 Mission Control Relay`);
 console.log(`   Gateway:  ${GW_WS_URL} (token: ${CFG.GW_TOKEN.slice(0,4)}…)`);
 console.log(`   Relay:    http://localhost:${CFG.RELAY_PORT}\n`);
+if (!getRelayToken()) {
+  console.warn('⚠️  RELAY_AUTH_TOKEN not set — relay is UNAUTHENTICATED, fine for localhost only');
+}
 
 /* ────────────────────────────────────────────────────────────
    STATE — everything the relay knows about the gateway
@@ -711,11 +721,28 @@ function broadcastToBrowsers(msg) {
    EXPRESS REST API
    ──────────────────────────────────────────────────────────── */
 const app = express();
-app.use(cors());
+// CORS: only the permissive default when auth is OFF. With RELAY_AUTH_TOKEN set the
+// dashboard is same-origin, so we do NOT hand out cross-origin headers.
+if (!getRelayToken()) app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 
-// Serve dashboard HTML
+// Serve dashboard HTML — static assets stay PUBLIC (login screen needs them)
 app.use(express.static(path.join(__dirname, '..', 'dashboard')));
+
+/* ── Shared-secret auth gate for /api/*, /mc/*, /openclaw/* (no-op when token unset) */
+app.use(requireRelayToken);
+
+/* ── POST/GET /api/auth — browser stores the token as a cookie after the prompt ── */
+app.all('/api/auth', (req, res) => {
+  const expected = getRelayToken();
+  let provided = (req.query && typeof req.query.token === 'string') ? req.query.token : '';
+  if (!provided) provided = extractToken(req);
+  if (expected && !tokenEquals(provided, expected)) {
+    return res.status(401).json({ ok: false, error: 'Invalid relay token' });
+  }
+  res.setHeader('Set-Cookie', `relay_token=${encodeURIComponent(provided)}; HttpOnly; SameSite=Lax; Path=/`);
+  res.json({ ok: true });
+});
 
 /* ── GET /api/status — real gateway status ── */
 app.get('/api/status', async (req, res) => {
@@ -2600,7 +2627,22 @@ server.on('upgrade', (req, socket, head) => {
   console.log(`[WS-Upgrade] ${req.method} ${req.url} from ${req.socket.remoteAddress}`);
 });
 
-const wss = new WebSocketServer({ server, path: '/ws' });
+// WS auth: browser WebSockets cannot send headers, so /ws upgrades may carry
+// ?token=<token> on the URL or the relay_token cookie. Unauthenticated upgrades are
+// REJECTED when RELAY_AUTH_TOKEN is set.
+const wss = new WebSocketServer({
+  server,
+  path: '/ws',
+  verifyClient: (info, cb) => {
+    const check = verifyWsUpgrade(info.req);
+    if (!check.ok) {
+      console.warn(`[WS-Upgrade] REJECTED ${info.req.url} from ${info.req.socket.remoteAddress}: ${check.reason}`);
+      cb(false, 401, 'Unauthorized');
+      return;
+    }
+    cb(true);
+  },
+});
 
 wss.on('connection', (ws, req) => {
   browserClients.add(ws);
@@ -2631,28 +2673,28 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-server.listen(CFG.RELAY_PORT, '0.0.0.0', () => {
+server.listen(CFG.RELAY_PORT, CFG.RELAY_BIND, () => {
   const addr = server.address();
-  const listenAddr = addr ? `${addr.address}:${addr.port}` : `0.0.0.0:${CFG.RELAY_PORT}`;
-  console.log(`✅ Relay v2026.03.04b listening on http://0.0.0.0:${CFG.RELAY_PORT}`);
+  const listenAddr = addr ? `${addr.address}:${addr.port}` : `${CFG.RELAY_BIND}:${CFG.RELAY_PORT}`;
+  console.log(`✅ Relay v2026.03.04b listening on http://${CFG.RELAY_BIND}:${CFG.RELAY_PORT}`);
   console.log(`   Chat method: chat.send RPC (NOT /v1/chat/completions HTTP)`);
-  console.log(`   Browser WS:  ws://0.0.0.0:${CFG.RELAY_PORT}/ws`);
+  console.log(`   Browser WS:  ws://${CFG.RELAY_BIND}:${CFG.RELAY_PORT}/ws`);
   console.log(`   Intel feed:  ${INTEL_FEED_PATH}`);
   console.log(`   Dashboard:   http://localhost:${CFG.RELAY_PORT}/`);
-  console.log(`   Team status: http://0.0.0.0:${CFG.RELAY_PORT}/api/team-status`);
-  console.log(`   Accessible from: host.docker.internal:${CFG.RELAY_PORT} AND sandbox agents via LAN\n`);
+  console.log(`   Team status: http://${CFG.RELAY_BIND}:${CFG.RELAY_PORT}/api/team-status`);
+  console.log(`   Bound to ${CFG.RELAY_BIND} (set RELAY_BIND=0.0.0.0 to expose on the LAN)\n`);
 
   // Start gateway connection
   gwConnect();
 
-  // Start post scheduler (default ON; disable with SCHEDULER_ENABLED=0 for test runs)
-  const SCHEDULERS_ENABLED = process.env.SCHEDULER_ENABLED !== '0';
+  // Start post scheduler (default OFF; enable with SCHEDULER_ENABLED=1)
+  const SCHEDULERS_ENABLED = process.env.SCHEDULER_ENABLED === '1';
   if (SCHEDULERS_ENABLED) {
     const { startScheduler, setBroadcast } = require('./post-scheduler');
     setBroadcast(broadcastToBrowsers);
     startScheduler();
   } else {
-    console.log('[Scheduler] disabled (SCHEDULER_ENABLED=0)');
+    console.log('[Scheduler] disabled (set SCHEDULER_ENABLED=1 to enable)');
   }
 
   // Start prompt scheduler (same guard)
@@ -2667,6 +2709,6 @@ server.listen(CFG.RELAY_PORT, '0.0.0.0', () => {
     setPromptBroadcast(broadcastToBrowsers);
     startPromptScheduler();
   } else {
-    console.log('[PromptScheduler] disabled (SCHEDULER_ENABLED=0)');
+    console.log('[PromptScheduler] disabled (set SCHEDULER_ENABLED=1 to enable)');
   }
 });
