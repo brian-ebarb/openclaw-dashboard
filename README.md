@@ -2,10 +2,7 @@
 
 A self-hosted Mission Control dashboard for your [OpenClaw](https://github.com/openclaw) agents: one page for agent status, kanban, priorities, intel, revenue, social posting, and scheduled prompts — backed by a tiny local relay that speaks the OpenClaw Gateway protocol.
 
-<!-- Screenshot: drop a 1280x800 (or similar) image at docs/screenshot.png, then uncomment the line below. -->
-<!-- ![Mission Control](docs/screenshot.png) -->
-
-> **Screenshot:** add one at `docs/screenshot.png` and uncomment the image line at the top of this file.
+![Mission Control — Dashboard](docs/screenshots/dashboard.jpg)
 
 ## Features
 
@@ -21,6 +18,14 @@ A self-hosted Mission Control dashboard for your [OpenClaw](https://github.com/o
 - **Scheduled prompts** — queue prompts that fire on a schedule (opt-in schedulers).
 - **Server-side sync** — dashboard state is backed up to `relay/dashboard-store.json` via `/mc/data`, so a fresh browser restores your layout.
 - **External dashboard iframe proxy** — optional `/embed` route proxies an external n8n/webhook dashboard that blocks framing (configure with `EMBED_URL`).
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/dashboard.jpg) **Dashboard** — greeting, daily schedule, top priorities, today's to-do | ![Projects](docs/screenshots/projects.jpg) **Projects** — the kanban board and project cards |
+| ![Revenue](docs/screenshots/revenue.jpg) **Revenue** — MRR, goal progress, 6-month chart | ![Expenses](docs/screenshots/expenses.jpg) **Expenses** — overhead and selling-cost tracking |
+| ![Intel](docs/screenshots/intel.jpg) **Intel** — the daily AI brief, live news streams, webcams and headlines | ![Settings](docs/screenshots/settings.jpg) **Settings** — glass theme, font size, and the source toggles |
 
 ## Quick start
 

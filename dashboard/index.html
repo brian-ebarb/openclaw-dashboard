@@ -1540,6 +1540,14 @@ body::before {
 }
 .form-select { cursor: pointer; }
 .form-select option { background: #0d0d14; }
+/* Read-only identity fields for gateway agents (name/role/status/model) */
+.form-readonly {
+  font-size: 0.82rem; color: var(--text-muted);
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.45rem 0.6rem;
+  min-height: 2.1rem; display: flex; align-items: center;
+}
 
 .modal-actions {
   display: flex;
@@ -5669,14 +5677,17 @@ table.client-table {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
       <div class="form-group" style="grid-column:1/-1;">
         <label class="form-label">Name</label>
+        <div id="agentEditNameRo" class="form-readonly" style="display:none;"></div>
         <input class="form-input" id="agentEditName" placeholder="e.g. Alex, Sam…" />
       </div>
       <div class="form-group" style="grid-column:1/-1;">
         <label class="form-label">Role / Title</label>
+        <div id="agentEditRoleRo" class="form-readonly" style="display:none;"></div>
         <input class="form-input" id="agentEditRole" placeholder="e.g. AI Orchestrator, Sales Agent…" />
       </div>
       <div class="form-group">
         <label class="form-label">Status</label>
+        <div id="agentEditStatusRo" class="form-readonly" style="display:none;"></div>
         <select class="form-select" id="agentEditStatus">
           <option value="online">Online</option>
           <option value="busy">Busy</option>
@@ -5685,11 +5696,15 @@ table.client-table {
       </div>
       <div class="form-group">
         <label class="form-label">Model / Stack</label>
+        <div id="agentEditModelRo" class="form-readonly" style="display:none;"></div>
         <input class="form-input" id="agentEditModel" placeholder="e.g. claude-sonnet-4-6, Ollama…" />
       </div>
       <div class="form-group" style="grid-column:1/-1;">
-        <label class="form-label">Workspace ID <span style="font-weight:400;color:var(--text-muted);font-size:.75rem;">(optional — links this agent to an Approval Queue folder, e.g. <code>main</code>, <code>research</code>)</span></label>
-        <input class="form-input" id="agentEditWorkspaceId" placeholder="e.g. main" />
+        <label class="form-label">Workspace ID <span style="font-weight:400;color:var(--text-muted);font-size:.75rem;">(optional — links this agent to an Approval Queue folder)</span></label>
+        <select class="form-select" id="agentEditWorkspaceId">
+          <option value="">— none —</option>
+        </select>
+        <div class="form-hint" id="agentEditLinkInfo" style="font-size:.72rem;color:var(--text-muted);margin-top:.3rem;"></div>
       </div>
     </div>
 
@@ -6778,6 +6793,7 @@ table.client-table {
           <span class="panel-chip" id="panelStatusChip">● Online</span>
           <span class="panel-chip" id="panelClawChip" style="display:none">🦞 OpenClaw</span>
         </div>
+        <div id="panelLinkInfo" style="font-size:.68rem;color:var(--text-hint);margin-top:4px;letter-spacing:.02em;"></div>
       </div>
       <button class="panel-close" onclick="closeAgentPanel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-close"/></svg></button>
     </div>
@@ -9999,8 +10015,11 @@ async function loadDynamicAgents() {
     const fetched = d.agents || [];
     // Merge persisted perfNotes/activity from localStorage on top of fetched list
     const saved = LS.get('cc_agents', []);
-    // Fields the user can edit locally — preserved over whatever the gateway sends
-    const LOCAL_FIELDS = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'name', 'role', 'status', 'model', 'default', 'workspaceId'];
+    // Fields the user can edit locally — preserved over whatever the gateway sends.
+    // Gateway agents (have a clawId): the gateway roster is the identity source, so
+    // name/role/status/model/default are NOT overridden locally (read-only identity).
+    const LOCAL_FIELDS = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'workspaceId'];
+    const LOCAL_FIELDS_LOCAL_ONLY = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'name', 'role', 'status', 'model', 'default', 'workspaceId'];
     const findLocal = (agent) =>
       saved.find(a => a.id === agent.id) ||
       (agent.clawId && saved.find(a => a.clawId === agent.clawId)) ||
@@ -10008,8 +10027,10 @@ async function loadDynamicAgents() {
     cachedAgents = fetched.map(agent => {
       const local = findLocal(agent);
       if (!local) return agent;
+      // clawId-aware: gateway agents keep gateway name/role/status/model/default
+      const fields = agent.clawId ? LOCAL_FIELDS : LOCAL_FIELDS_LOCAL_ONLY;
       const overrides = {};
-      for (const f of LOCAL_FIELDS) {
+      for (const f of fields) {
         if (local[f] !== undefined) overrides[f] = local[f];
       }
       return { ...agent, ...overrides };
@@ -11122,11 +11143,23 @@ function renderAgentGrid() {
   // NOTE: lastActionTs intentionally excluded — it changes every few seconds and causes
   // constant DOM rebuilds that make buttons unclickable (click lands on re-rendered card div).
   const fp = sorted.map(a =>
-    a.id + ':' + getEffectiveStatus(a) + ':' + (a.emoji || '') + ':' + (a.color || '') + ':' + (a.name || '') + ':' + getAgentThinkLevel(a.id)
+    a.id + ':' + getEffectiveStatus(a) + ':' + (a.emoji || '') + ':' + (a.color || '') + ':' + (a.name || '') + ':' + getAgentThinkLevel(a.id) + ':' + (OC.online && cachedAgents.some(x => x.clawId) ? '1' : '0')
   ).join('|');
   if (grid._lastFp === fp) return;
   if (_gridMouseDown) return; // don't rebuild while user is mid-click
   grid._lastFp = fp;
+
+  // Add-Agent card: hidden whenever the gateway is connected and reports a roster
+  // (the gateway roster is the identity source). Local-only cards are never deleted;
+  // they just carry the 'notes only' badge below.
+  const gwConnected = !!(OC.online && cachedAgents.some(x => x.clawId));
+  const addCardHtml = gwConnected ? '' : `
+      <div class="card add-agent-card anim-in" style="animation-delay:${sorted.length*0.07}s"
+           data-action="add-agent">
+        <div class="add-agent-icon">＋</div>
+        <div>Add Agent</div>
+        <div style="font-size:.68rem;color:var(--text-hint);">Local-only card — notes, no OpenClaw chat</div>
+      </div>`;
 
   grid.innerHTML = sorted.map((a, i) => {
     const col = AVATAR_COLORS[a.color] || AVATAR_COLORS.blue;
@@ -11141,6 +11174,9 @@ function renderAgentGrid() {
         ? 'Active session'
         : (a.activity && a.activity.length ? formatRelativeTime(a.activity[0].ts) : 'No activity');
     const effStatus = getEffectiveStatus(a);
+  const gwBadge = a.clawId
+    ? `<div style="font-size:.6rem;font-weight:600;color:var(--text-hint);background:rgba(255,255,255,.04);border:1px solid var(--border);padding:1px 6px;border-radius:999px;margin-top:3px;letter-spacing:.03em" title="Identity reported by OpenClaw">🦞 ${escHtml(a.clawId)}</div>`
+    : '<div style="font-size:.6rem;font-weight:600;color:var(--text-hint);background:rgba(255,255,255,.04);border:1px solid var(--border);padding:1px 6px;border-radius:999px;margin-top:3px;letter-spacing:.03em" title="Local-only card — notes only, chat is unavailable">📝 notes only</div>';
     return `
       <div class="card agent-card anim-in" style="animation-delay:${i*0.07}s"
            data-agent-id="${escHtml(a.id)}" data-action="open-panel">
@@ -11163,14 +11199,15 @@ function renderAgentGrid() {
         <div class="agent-role">${escHtml(a.role)}</div>
         <div class="agent-card-footer">
           <div class="agent-last-active">🕐 ${lastAct}</div>
-          <div style="display:flex;gap:.3rem;">
+          <div style="display:flex;gap:.3rem;align-items:center;">
+            ${gwBadge}
             <button class="agent-task-btn" data-action="open-task" data-agent-id="${escHtml(a.id)}" title="Dispatch a task"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-bolt"/></svg> Task</button>
             <button class="agent-task-btn" data-action="open-edit" data-agent-id="${escHtml(a.id)}" title="Edit agent details"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-edit"/></svg> Edit</button>
           </div>
         </div>
       </div>
     `;
-  }).join('');
+  }).join('') + addCardHtml;
 }
 
 /* ── Prevent grid re-renders while user is mid-click ── */
@@ -11186,6 +11223,12 @@ document.addEventListener('click', function(e) {
   if (btn) {
     const action  = btn.dataset.action;
     const agentId = btn.dataset.agentId;
+    if (action === 'add-agent') {
+      // Only reachable when the gateway is NOT connected (card is hidden otherwise)
+      if (OC.online && cachedAgents.some(x => x.clawId)) return;
+      openAgentEditModal(null);
+      return;
+    }
     if (!agentId) return;
     if (action === 'open-task') { openTaskModal(agentId); }
     if (action === 'open-edit') { openAgentEditModal(agentId); }
@@ -11247,6 +11290,14 @@ function openAgentPanel(agentId) {
   // Chat tab dot state
   const dot = document.getElementById('panelChatDot');
   if (dot) dot.className = 'panel-tab-dot ' + (clawId && OC.online ? 'live' : clawId ? 'error' : '');
+
+  // Small muted link line: clawId + session key for gateway agents; 'notes only' for local-only
+  const linkInfo = document.getElementById('panelLinkInfo');
+  if (linkInfo) {
+    linkInfo.textContent = clawId
+      ? `clawId: ${clawId} · ${getSessionKey(agentId) || 'session: —'}`
+      : 'Not an OpenClaw agent — notes only';
+  }
 
   // Body
   document.getElementById('panelDescription').textContent = agent.description || '—';
@@ -11603,6 +11654,31 @@ function openAgentEditModal(agentId) {
 
   const deleteBtn = document.getElementById('deleteAgentBtn');
 
+  // Populate the Workspace ID dropdown from known workspaces (approval-queue scan),
+  // preserving any stored value that isn't in the fetched list.
+  populateWorkspaceSelect(agentId ? (getAgents().find(a => a.id === agentId)?.workspaceId || '') : '');
+
+  // Gateway roster is identity: agents with a clawId render name/role/status/model
+  // as read-only text. Local-only cards keep everything editable.
+  const gwAgent = agentId ? getAgents().find(a => a.id === agentId) : null;
+  const isGw    = !!gwAgent?.clawId;
+  _setAgentEditFieldReadonly('agentEditName',   isGw, gwAgent ? (gwAgent.name || '') : '');
+  _setAgentEditFieldReadonly('agentEditRole',   isGw, gwAgent ? (gwAgent.role || '') : '');
+  _setAgentEditFieldReadonly('agentEditStatus', isGw, gwAgent ? gwAgent.status : '');
+  _setAgentEditFieldReadonly('agentEditModel',  isGw, gwAgent ? agentModelLabel(gwAgent.model) : '');
+  // Hide capabilities editing for gateway agents (cosmetic fields stay editable)
+  const capGroup = document.getElementById('agentEditCapInput')?.closest('.form-group');
+  if (capGroup) capGroup.style.display = isGw ? 'none' : '';
+  // Small muted link info line: clawId + session key, or 'notes only' for local-only
+  const linkInfo = document.getElementById('agentEditLinkInfo');
+  if (linkInfo) {
+    if (isGw) {
+      linkInfo.textContent = `clawId: ${gwAgent.clawId} · session: ${getSessionKey(gwAgent.id) || '—'}`;
+    } else {
+      linkInfo.textContent = agentId ? 'Not an OpenClaw agent — notes only.' : '';
+    }
+  }
+
   if (agentId) {
     const agent = getAgents().find(a => a.id === agentId);
     if (!agent) return;
@@ -11627,12 +11703,62 @@ function openAgentEditModal(agentId) {
     document.getElementById('agentEditColor').value       = 'blue';
     document.getElementById('agentEditWorkspaceId').value = '';
     deleteBtn.style.display = 'none';
+    const li = document.getElementById('agentEditLinkInfo');
+    if (li) li.textContent = '';
   }
 
   renderCapTags();
   selectEmoji(selectedEmoji);
   document.getElementById('agentEditModal').classList.add('open');
-  setTimeout(() => document.getElementById('agentEditName').focus(), 100);
+  // Focus the first editable field (gateway agents have read-only name)
+  const firstFocus = isGw
+    ? document.getElementById('agentEditWorkspaceId')
+    : document.getElementById('agentEditName');
+  setTimeout(() => firstFocus?.focus(), 100);
+}
+
+/* Toggle a gateway-identity field between its read-only text form and the editable
+   input/select form. Read-only shows muted text + a 'reported by OpenClaw' note. */
+function _setAgentEditFieldReadonly(fieldId, readonly, displayText) {
+  const input = document.getElementById(fieldId);
+  if (!input) return;
+  const ro = document.getElementById(fieldId + 'Ro');
+  if (ro) {
+    if (readonly) {
+      ro.innerHTML = escHtml(String(displayText || '—')) +
+        '<span style="font-weight:400;color:var(--text-hint);font-size:.68rem;margin-left:.5rem;">reported by OpenClaw · set in openclaw.json</span>';
+      ro.style.display = '';
+    } else {
+      ro.style.display = 'none';
+    }
+  }
+  input.style.display = readonly ? 'none' : '';
+}
+
+/* Cache of known workspace ids (approval-queue scan). Refreshed lazily. */
+let _workspaceOptionsCache = null;
+
+async function populateWorkspaceSelect(selectedValue) {
+  const sel = document.getElementById('agentEditWorkspaceId');
+  if (!sel) return;
+  let options = _workspaceOptionsCache;
+  if (!options) {
+    try {
+      const resp = await fetch('/api/approval-queues');
+      const json = await resp.json();
+      options = (json.queues || []).map(q => q.agentId).filter(Boolean);
+      _workspaceOptionsCache = options;
+    } catch (e) {
+      options = [];
+    }
+  }
+  const cur = selectedValue || '';
+  // Keep the stored value if it is not in the list by adding it as an option
+  const all = cur && !options.includes(cur) ? [cur, ...options] : options;
+  sel.innerHTML = '<option value="">— none —</option>' +
+    all.map(id => `<option value="${escHtml(id)}">${escHtml(id)}</option>`).join('');
+  sel.value = cur;
+  if (sel.value !== cur) sel.value = ''; // fall back to '— none —' if value lost
 }
 
 function closeAgentEditModal() {
@@ -11672,21 +11798,28 @@ function renderCapTags() {
 }
 
 function saveAgent() {
-  const name = document.getElementById('agentEditName').value.trim();
+  const _prevAgent = editingAgentId ? getAgents().find(a => a.id === editingAgentId) : null;
+  const _isGw = !!_prevAgent?.clawId;
+  // Gateway agents: name/role/status/model are gateway identity (read-only in the
+  // modal) — never overwrite them from the hidden inputs; keep the agent's values.
+  const name = _isGw
+    ? (_prevAgent.name || '')
+    : document.getElementById('agentEditName').value.trim();
   if (!name) { document.getElementById('agentEditName').focus(); return; }
 
   const agents = getAgents();
-  const _modelVal = document.getElementById('agentEditModel').value.trim();
-  const _prevAgent = editingAgentId ? agents.find(a => a.id === editingAgentId) : null;
+  const _modelVal = _isGw
+    ? agentModelLabel(_prevAgent.model)
+    : document.getElementById('agentEditModel').value.trim();
   const payload = {
     name,
-    role:         document.getElementById('agentEditRole').value.trim(),
-    status:       document.getElementById('agentEditStatus').value,
+    role:         _isGw ? (_prevAgent.role || '') : document.getElementById('agentEditRole').value.trim(),
+    status:       _isGw ? (_prevAgent.status || 'online') : document.getElementById('agentEditStatus').value,
     model:        _modelVal ? ((_prevAgent && typeof _prevAgent.model === 'object' && _prevAgent.model !== null) ? Object.assign({}, _prevAgent.model, { primary: _modelVal }) : _modelVal) : undefined,
     description:  document.getElementById('agentEditDesc').value.trim(),
     color:        document.getElementById('agentEditColor').value,
     emoji:        selectedEmoji,
-    capabilities: [...editingCapTags],
+    capabilities: _isGw ? (_prevAgent.capabilities || []) : [...editingCapTags],
     workspaceId:  document.getElementById('agentEditWorkspaceId').value.trim() || undefined,
   };
 
@@ -16633,14 +16766,18 @@ function opsFetchAgents() {
     // Sync with Command Center cachedAgents (merge persisted notes)
     if (OPS.agents.length > 0) {
       const saved = LS.get('cc_agents', []);
-      const LOCAL_FIELDS = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'name', 'role', 'status', 'model', 'default', 'workspaceId'];
+      // Claw-aware LOCAL_FIELDS: gateway agents (have clawId) keep gateway name/role/
+      // status/model/default — those are identity, read-only. Local-only cards keep them.
+      const LOCAL_FIELDS = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'workspaceId'];
+      const LOCAL_FIELDS_LOCAL_ONLY = ['perfNotes', 'activity', 'emoji', 'color', 'description', 'capabilities', 'name', 'role', 'status', 'model', 'default', 'workspaceId'];
       cachedAgents = OPS.agents.map(agent => {
         const local = saved.find(a => a.id === agent.id) ||
                       (agent.clawId && saved.find(a => a.clawId === agent.clawId)) ||
                       (agent.name   && saved.find(a => a.name   === agent.name));
         if (!local) return agent;
+        const fields = agent.clawId ? LOCAL_FIELDS : LOCAL_FIELDS_LOCAL_ONLY;
         const overrides = {};
-        for (const f of LOCAL_FIELDS) {
+        for (const f of fields) {
           if (local[f] !== undefined) overrides[f] = local[f];
         }
         return { ...agent, ...overrides };
