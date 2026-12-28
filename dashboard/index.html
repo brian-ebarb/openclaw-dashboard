@@ -3316,6 +3316,7 @@ table.client-table {
 .spi-status.confirmed { background: rgba(16,185,129,.12); color: #34d399; }
 .spi-status.posting   { background: rgba(245,158,11,.12); color: #fbbf24; }
 .spi-status.failed    { background: rgba(239,68,68,.12); color: #f87171; }
+.spi-status.missed    { background: rgba(245,158,11,.16); color: #f59e0b; border: 1px solid rgba(239,68,68,.35); }
 .spi-date  { font-size: .72rem; color: var(--text-muted); flex: 1; }
 .spm-day-label {
   display:flex;align-items:center;gap:.3rem;padding:.3rem .55rem;border-radius:5px;
@@ -7415,7 +7416,7 @@ function switchTab(tab) {
   if (tab === 'dashboard') setTimeout(renderDashboardInbox, 50);
   if (tab === 'revenue')  setTimeout(renderRevenue, 50);
   if (tab === 'command')  setTimeout(renderCommandCenter, 50);
-  if (tab === 'youtube')  setTimeout(() => { renderYoutube(); renderTikTok(); initSocialPlanners(); fetchSocialFeed(); }, 50);
+  if (tab === 'youtube')  setTimeout(() => { renderYoutube(); renderTikTok(); initSocialPlanners(); fetchSocialFeed(); syncConfirmedStatuses(); }, 50);
   if (tab === 'expenses') setTimeout(renderExpenses, 50);
   if (tab === 'intel')    setTimeout(renderIntel, 50);
   if (tab === 'settings') setTimeout(() => { loadIntelSources(); loadStreamSettings(); renderTabOrderCard(); }, 50);
@@ -12669,7 +12670,8 @@ function renderSocialPosts(platform) {
         ${(p.status === 'scheduled' || p.status === 'planned') ? `<button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;background:rgba(16,185,129,.15);color:#34d399;" onclick="openConfirmScheduleModal('${platform}','${p.id}')">📅 Schedule &amp; Confirm</button>` : ''}
         ${p.status === 'confirmed' ? `<button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;" onclick="cancelConfirmedPost('${platform}','${p.id}')">Cancel</button>` : ''}
         ${p.status === 'failed' ? `<span style="font-size:.65rem;color:#f87171;margin-right:4px;" title="${_escHtml(p.errorMessage||'')}">${_escHtml((p.errorMessage||'').slice(0,40))}</span><button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;" onclick="openConfirmScheduleModal('${platform}','${p.id}')">Retry</button>` : ''}
-        ${p.status !== 'posted' && p.status !== 'scheduled' && p.status !== 'planned' && p.status !== 'confirmed' && p.status !== 'posting' && p.status !== 'failed' ? `<button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;" onclick="markSocialPosted('${platform}','${p.id}')"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-check"/></svg>Mark Posted</button>` : ''}
+        ${p.status === 'missed' ? `<span style="font-size:.65rem;color:#f59e0b;margin-right:4px;" title="${_escHtml(p.errorMessage||'')}">${_escHtml((p.errorMessage||'').slice(0,40))}</span><button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;background:rgba(16,185,129,.15);color:#34d399;" onclick="postMissedNow('${platform}','${p.id}')">Post now</button><button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;" onclick="openConfirmScheduleModal('${platform}','${p.id}')">Reschedule</button>` : ''}
+        ${p.status !== 'posted' && p.status !== 'scheduled' && p.status !== 'planned' && p.status !== 'confirmed' && p.status !== 'posting' && p.status !== 'failed' && p.status !== 'missed' ? `<button class="soc-post-btn" style="font-size:.68rem;padding:2px 8px;" onclick="markSocialPosted('${platform}','${p.id}')"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-check"/></svg>Mark Posted</button>` : ''}
         <button class="spi-del" onclick="deleteSocialPost('${platform}','${p.id}')"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><use href="#g-close"/></svg></button>
       </div>
       ${p.imageId ? `<div class="spi-image" id="spi-img-${_escHtml(p.id)}">
@@ -12702,14 +12704,15 @@ function renderSocialStats(platform) {
   const drafts    = posts.filter(p => p.status === 'draft').length;
   const posted    = posts.filter(p => p.status === 'posted').length;
   const failed    = posts.filter(p => p.status === 'failed').length;
+  const missed    = posts.filter(p => p.status === 'missed').length;
   const prefix    = platform === 'facebook' ? 'fb' : platform === 'instagram' ? 'ig' : platform;
   const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setEl(`${prefix}-scheduled-count`, scheduled + confirmed);
   setEl(`${prefix}-draft-count`,     drafts);
   setEl(`${prefix}-posted-count`,    posted);
-  if (failed > 0) {
+  if (failed > 0 || missed > 0) {
     const el = document.getElementById(`${prefix}-scheduled-count`);
-    if (el) el.title = `${confirmed} confirmed, ${failed} failed`;
+    if (el) el.title = `${confirmed} confirmed, ${failed} failed, ${missed} missed`;
   }
 }
 
@@ -13085,6 +13088,7 @@ function initSocialTab() {
   initSocialPlanners();
   renderTikTok();
   ['facebook','instagram','tiktok'].forEach(p => renderSocialCalendar(p));
+  syncConfirmedStatuses(); // boot-time reconcile with relay (fire-and-forget)
 }
 
 /* ============================================================
@@ -16025,6 +16029,7 @@ function opsConnectWs() {
     opsQ('opsWsLabel').textContent = 'Relay: connected';
     if (opsRct) { clearTimeout(opsRct); opsRct = null; }
     opsFetchAgents();  // re-fetch on every reconnect
+    syncConfirmedStatuses();  // pick up any confirmed-post updates missed while WS was down
   };
   OPS.ws.onclose = (ev) => { console.warn('[LiveOps] WS closed code=' + ev.code + ' reason=' + (ev.reason||'none')); OPS.wsOk = false; opsQ('opsWsDot').classList.remove('live'); opsQ('opsWsLabel').textContent = 'Relay: disconnected'; opsWsFail(); };
   OPS.ws.onerror = (ev) => { console.error('[LiveOps] WS error:', ev); };
@@ -16297,6 +16302,56 @@ function handleConfirmedPostUpdate(data) {
   _saveAllSocialPosts(all);
   renderSocialPosts(platform);
   renderSocialStats(platform);
+}
+
+// "Post now" for a missed post: reschedule to now and re-confirm with the relay.
+async function postMissedNow(platform, id) {
+  const all = _getAllSocialPosts();
+  const p   = (all[platform] || []).find(x => x.id === id);
+  if (!p) return;
+  p.scheduled = _toDatetimeLocal(new Date().toISOString());
+  _saveAllSocialPosts(all);
+  await confirmPostForSchedule(platform, id); // POSTs to relay, sets status 'confirmed', re-renders
+}
+
+// Reconcile local socialPosts_v1 with the relay's confirmed-post state.
+// Fixes the "confirmed post never shows Posted" bug when the page was closed
+// or the WS was down and the CONFIRMED_POST_UPDATED broadcast was missed.
+async function syncConfirmedStatuses() {
+  let posts;
+  try {
+    const r = await fetch(OPS_API + '/api/confirmed-posts');
+    if (!r.ok) return;
+    const d = await r.json();
+    posts = Array.isArray(d) ? d : (d.posts || []);
+  } catch (e) { console.warn('[SocialPosts] confirmed-status sync failed:', e.message); return; }
+  if (!Array.isArray(posts) || posts.length === 0) return;
+  const all = _getAllSocialPosts();
+  const changed = new Set();
+  posts.forEach(rp => {
+    const key = String(rp.localId || rp.id || '');
+    if (!key) return;
+    Object.keys(all).forEach(platform => {
+      const p = (all[platform] || []).find(x => String(x.id) === key);
+      if (!p) return; // local entry deleted/cancelled-away → never resurrect
+      // Never resurrect a locally-cancelled post (relay 'cancelled' is a no-op copy)
+      if (p.status === 'cancelled' && rp.status !== 'cancelled') return;
+      // Never turn a local draft/scheduled into a relay-live state
+      if ((rp.status === 'confirmed' || rp.status === 'posting') && (p.status === 'draft' || p.status === 'scheduled')) return;
+      if (p.status !== rp.status) changed.add(platform);
+      p.status          = rp.status;
+      if (rp.postedAt       !== undefined) p.postedAt       = rp.postedAt;
+      if (rp.externalPostId !== undefined) p.externalPostId = rp.externalPostId;
+      p.errorMessage = rp.errorMessage || null;
+    });
+  });
+  if (changed.size === 0) return;
+  _saveAllSocialPosts(all);
+  changed.forEach(platform => {
+    renderSocialPosts(platform);
+    renderSocialStats(platform);
+    if (typeof renderSocialCalendar === 'function') renderSocialCalendar(platform);
+  });
 }
 
 function opsUpdateGwStatus(d) {
