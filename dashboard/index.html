@@ -7177,6 +7177,69 @@ const LS = {
    All server calls are best-effort — failures are silent and
    localStorage remains the authoritative data source.
    ============================================================ */
+
+/* ── Relay auth plumbing (shared-secret gate; no-op when RELAY_AUTH_TOKEN is unset) ── */
+function relayAuthHeaders() {
+  let t = '';
+  try { t = localStorage.getItem('mc_relay_token') || ''; } catch (e) {}
+  return t ? { 'Authorization': 'Bearer ' + t } : {};
+}
+function relayWsUrl() {
+  let t = '';
+  try { t = localStorage.getItem('mc_relay_token') || ''; } catch (e) {}
+  const url = OPS_WS || (window.location.origin.replace(/^http/, 'ws') + '/ws');
+  return t ? (url + (url.indexOf('?') === -1 ? '?' : '&') + 'token=' + encodeURIComponent(t)) : url;
+}
+let _relayAuthModal = null;
+function relayShowAuthModal() {
+  if (_relayAuthModal) return; // already open
+  const css = 'position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:2147483647';
+  const box = 'background:#1b1f2a;color:#e8eaf0;border:1px solid #3a4152;border-radius:10px;padding:18px 20px;max-width:340px;width:90%;font:14px system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)';
+  const m = document.createElement('div');
+  m.style.cssText = css;
+  m.innerHTML = '<div style="' + box + '">'
+    + '<div style="font-weight:600;margin-bottom:8px">Relay token</div>'
+    + '<input type="password" id="mcRelayTokenInput" placeholder="Paste relay token" style="width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #3a4152;background:#12151d;color:#e8eaf0;margin-bottom:10px">'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end">'
+    + '<button id="mcRelayTokenSave" style="padding:7px 16px;border-radius:6px;border:1px solid #3a4152;background:#2b6cb0;color:#fff;cursor:pointer">Save</button>'
+    + '</div></div>';
+  document.body.appendChild(m);
+  _relayAuthModal = m;
+  const input = m.querySelector('#mcRelayTokenInput');
+  input.focus();
+  const save = () => {
+    const tok = (input.value || '').trim();
+    if (!tok) return;
+    try { localStorage.setItem('mc_relay_token', tok); } catch (e) {}
+    fetch('/api/auth?token=' + encodeURIComponent(tok), { method: 'POST' })
+      .catch(function () {})
+      .finally(function () { window.location.reload(); });
+  };
+  m.querySelector('#mcRelayTokenSave').addEventListener('click', save);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+}
+
+// Centralised fetch wrapper: adds the relay auth header and pops the token
+// modal when the relay answers 401/403. Most relay calls go through this.
+const _relayOrigFetch = window.fetch.bind(window);
+window.fetch = function (input, init) {
+  const url = typeof input === 'string' ? input : (input && input.url) || '';
+  if (/\/(api|mc|openclaw)\//.test(url)) {
+    init = init || {};
+    const hdr = relayAuthHeaders();
+    if (Object.keys(hdr).length) {
+      const h = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+      for (const k in hdr) h.set(k, hdr[k]);
+      init.headers = h;
+    }
+    return _relayOrigFetch(input, init).then(function (res) {
+      if (res.status === 401 || res.status === 403) relayShowAuthModal();
+      return res;
+    });
+  }
+  return _relayOrigFetch(input, init);
+};
+
 const MC_SERVER = {
   BASE:        window.location.origin,
   CITY:        'Baton Rouge',        // ← your city for weather
@@ -16116,7 +16179,7 @@ function opsToggleLog() { opsSetLogOpen(!OPS._logOpen); }
 /* ── Relay WebSocket (real-time events from gateway) ── */
 function opsConnectWs() {
   if (DEBUG) console.log('[LiveOps] Connecting WebSocket to', OPS_WS);
-  try { OPS.ws = new WebSocket(OPS_WS); } catch(e) { console.error('[LiveOps] WS constructor threw:', e.message); opsWsFail(e.message); return; }
+  try { OPS.ws = new WebSocket(relayWsUrl()); } catch(e) { console.error('[LiveOps] WS constructor threw:', e.message); opsWsFail(e.message); return; }
   OPS.ws.onopen = () => {
     if (DEBUG) console.log('[LiveOps] ✅ WebSocket connected to relay');
     OPS.wsOk = true;

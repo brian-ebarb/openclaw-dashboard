@@ -63,7 +63,9 @@ All variables live in `relay/.env` (copy from `relay/.env.example`). Nothing is 
 | `OC_PORT` | `18789` | OpenClaw Gateway port. |
 | `OC_TOKEN` | — **(required)** | Gateway auth token. The relay exits if this is missing. |
 | `RELAY_PORT` | `3001` | Port the relay HTTP/WS server listens on. |
-| `SCHEDULER_ENABLED` | `1` (on) | Set to `0` to disable the post scheduler and prompt scheduler — use this for any test/dev relay so it can never publish scheduled work. |
+| `RELAY_BIND` | `127.0.0.1` | Interface to bind. `127.0.0.1` = localhost only. Set to `0.0.0.0` for LAN access — and then always set `RELAY_AUTH_TOKEN`. |
+| `RELAY_AUTH_TOKEN` | *(unset)* | Shared secret for the relay API. When set, every `/api/*`, `/mc/*`, `/openclaw/*` request and the `/ws` upgrade require it (Bearer header, `X-Relay-Token` header, `relay_token` cookie, or `?token=<token> on `/ws`). When unset, the relay is unauthenticated (dev mode) and prints a loud warning at boot. |
+| `SCHEDULER_ENABLED` | *(off)* | Set to `1` to enable the post scheduler and prompt scheduler — only on the live host. Default (unset) is OFF, so a test/dev relay can never publish scheduled work. |
 | `EMBED_URL` | *(empty)* | Webhook URL for the optional external-dashboard iframe proxy (`/embed`, `/embed-asset/*`). Leave empty to disable those routes. The variable name is kept for backwards compatibility. |
 | `WORKSPACE_BASE_PATH` | parent of `relay/` | Base directory scanned for `workspace-*` agent folders (approval queues). |
 | `INTEL_FEED_PATH` | `relay/intel-feed.json` | Where `/api/intel` reads and writes intel items. |
@@ -89,9 +91,10 @@ Browser dashboard  ──HTTP/WS──▶  Relay (localhost:3001)  ──WebSock
 
 ## Notes & security
 
-- **Bind carefully.** The relay listens on `0.0.0.0` by default so sandbox agents on your LAN can reach it. If you don't need that, put it behind a reverse proxy or firewall it.
+- **Set a token if the relay is reachable beyond localhost.** `RELAY_AUTH_TOKEN` gates every `/api/*`, `/mc/*`, `/openclaw/*` route and the `/ws` upgrade (constant-time compare). The approval-queue endpoints (`/api/approval-queues/*`) **write host files** — with no token set, anyone who can reach the port can edit them. Static dashboard assets stay public so the token prompt can load.
+- **Bind carefully.** The relay binds to `127.0.0.1` (localhost only) by default. Set `RELAY_BIND=0.0.0.0` only if sandbox agents on your LAN need to reach it — and then always set `RELAY_AUTH_TOKEN`.
 - **The Gateway token is the master key.** Anyone with `OC_TOKEN` controls your agents. Keep `.env` private.
-- **Schedulers are off-limits in testing.** Always set `SCHEDULER_ENABLED=0` for dev relays — it guarantees no scheduled post is published and no scheduled prompt is sent.
+- **Schedulers are off by default.** They only start when `SCHEDULER_ENABLED=1` — leave that unset for any test/dev relay so no scheduled post is published and no scheduled prompt is sent.
 - **Runtime state is data, not source.** `dashboard-store.json`, `intel-feed.json`, `recent-sales.json`, `confirmed-posts.json`, `scheduled-prompts.json`, etc. are written by the relay and gitignored. Back them up yourself if you care about them.
 - **Approval queues** are read/write file queues under `workspace-*/APPROVAL_QUEUE/` next to the relay. The relay exposes them over HTTP for the dashboard — treat that surface as sensitive.
 
