@@ -1,5 +1,7 @@
 # Mission Control — OpenClaw Dashboard
 
+[![CI](https://github.com/brian-ebarb/openclaw-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/brian-ebarb/openclaw-dashboard/actions/workflows/ci.yml)
+
 A self-hosted Mission Control dashboard for your [OpenClaw](https://github.com/openclaw) agents: one page for agent status, kanban, priorities, intel, revenue, social posting, and scheduled prompts — backed by a tiny local relay that speaks the OpenClaw Gateway protocol.
 
 ![Mission Control — Dashboard](docs/screenshots/dashboard.jpg)
@@ -41,6 +43,23 @@ node server.js
 
 Then open **http://localhost:3001** (or whatever `RELAY_PORT` you set).
 
+### Docker (alternative)
+
+```bash
+cp relay/.env.example relay/.env   # edit it — set OC_TOKEN at minimum
+docker compose up -d
+```
+
+- The relay state (JSON stores + device keypair) lives in **`./state`** on the
+  host, mounted at `/app/state` in the container (`RELAY_STATE_DIR`).
+- All configuration comes from **`relay/.env`**; `OC_HOST` defaults to
+  `host.docker.internal` so the container can reach a Gateway on the Docker
+  host — override `OC_HOST` in `.env` if your gateway runs elsewhere.
+- Port binding is `127.0.0.1:3001:3001` (localhost only). Switch to
+  `3001:3001` in `compose.yaml` for LAN access — **and always set
+  `RELAY_AUTH_TOKEN` in `relay/.env` when doing so**; the healthcheck and API
+  gate honour that token via `X-Relay-Token`.
+
 ### Optional: example data
 
 The relay starts with empty data stores. To see the dashboard populated with generic examples:
@@ -68,6 +87,7 @@ All variables live in `relay/.env` (copy from `relay/.env.example`). Nothing is 
 | `SCHEDULER_ENABLED` | *(off)* | Set to `1` to enable the post scheduler and prompt scheduler — only on the live host. Default (unset) is OFF, so a test/dev relay can never publish scheduled work. |
 | `EMBED_URL` | *(empty)* | Webhook URL for the optional external-dashboard iframe proxy (`/embed`, `/embed-asset/*`). Leave empty to disable those routes. The variable name is kept for backwards compatibility. |
 | `WORKSPACE_BASE_PATH` | parent of `relay/` | Base directory scanned for `workspace-*` agent folders (approval queues). |
+| `RELAY_STATE_DIR` | `relay/` | Directory for the relay's mutable state (JSON stores + device keypair). Set it (e.g. to a mounted volume) to keep state out of the code directory; the `*_PATH` vars below still win over it. |
 | `INTEL_FEED_PATH` | `relay/intel-feed.json` | Where `/api/intel` reads and writes intel items. |
 | `SOCIAL_FEED_PATH` | `relay/social-feed.json` | Social-post suggestion feed store. |
 | `RECENT_SALES_PATH` | `relay/recent-sales.json` | Logged sales store. |
@@ -95,7 +115,7 @@ Browser dashboard  ──HTTP/WS──▶  Relay (localhost:3001)  ──WebSock
 - **Bind carefully.** The relay binds to `127.0.0.1` (localhost only) by default. Set `RELAY_BIND=0.0.0.0` only if sandbox agents on your LAN need to reach it — and then always set `RELAY_AUTH_TOKEN`.
 - **The Gateway token is the master key.** Anyone with `OC_TOKEN` controls your agents. Keep `.env` private.
 - **Schedulers are off by default.** They only start when `SCHEDULER_ENABLED=1` — leave that unset for any test/dev relay so no scheduled post is published and no scheduled prompt is sent.
-- **Runtime state is data, not source.** `dashboard-store.json`, `intel-feed.json`, `recent-sales.json`, `confirmed-posts.json`, `scheduled-prompts.json`, etc. are written by the relay and gitignored. Back them up yourself if you care about them.
+- **Runtime state is data, not source.** `dashboard-store.json`, `intel-feed.json`, `recent-sales.json`, `confirmed-posts.json`, `scheduled-prompts.json`, etc. are written by the relay and gitignored. Back them up yourself if you care about them. In Docker (or anywhere you set `RELAY_STATE_DIR`) they all live in that one state directory instead of `relay/`.
 - **Approval queues** are read/write file queues under `workspace-*/APPROVAL_QUEUE/` next to the relay. The relay exposes them over HTTP for the dashboard — treat that surface as sensitive.
 
 ## Credits
@@ -105,7 +125,7 @@ Browser dashboard  ──HTTP/WS──▶  Relay (localhost:3001)  ──WebSock
 
 ## License
 
-Released under the **MIT License** — see [LICENSE](LICENSE).
+Released under the **MIT License** — see [LICENSE](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Support
 

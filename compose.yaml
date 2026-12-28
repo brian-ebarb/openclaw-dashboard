@@ -1,0 +1,32 @@
+# Mission Control relay — docker compose stack.
+#
+# Secrets live in relay/.env (copy relay/.env.example to relay/.env and set
+# at least OC_TOKEN). NOTE: `required: false` is only honoured by recent
+# Compose versions; if your Compose errors on it, just create relay/.env
+# before running `docker compose up`.
+services:
+  relay:
+    build: .
+    # env_file loads relay/.env (OC_TOKEN, RELAY_AUTH_TOKEN, scheduler flags…).
+    # required:false keeps `docker compose config` from failing when .env is
+    # absent — older Compose versions ignore the key; create relay/.env then.
+    env_file:
+      - path: relay/.env
+        required: false
+    environment:
+      # Writable state dir inside the container (mounted to ./state below).
+      RELAY_STATE_DIR: /app/state
+      # Default: reach the OpenClaw Gateway on the Docker host. If your
+      # gateway runs elsewhere, set OC_HOST in relay/.env instead.
+      OC_HOST: host.docker.internal
+    ports:
+      - "127.0.0.1:3001:3001"
+      # LAN access: only publish on all interfaces if RELAY_AUTH_TOKEN is set.
+      # - "3001:3001"
+    volumes:
+      # Persist relay state (JSON stores + device keypair) on the host.
+      - ./state:/app/state
+    extra_hosts:
+      # Lets host.docker.internal resolve on Linux hosts.
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

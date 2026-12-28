@@ -108,8 +108,15 @@ if (!process.env.OC_TOKEN) {
 const GW_WS_URL  = `ws://${CFG.GW_HOST}:${CFG.GW_PORT}`;
 const GW_HTTP_URL = `http://${CFG.GW_HOST}:${CFG.GW_PORT}`;
 
+/* ── Writable state directory ──
+   All mutable JSON stores and the device keypair default to here so the
+   relay can run from a read-only image with a mounted volume. Override with
+   RELAY_STATE_DIR; individual *_PATH env vars still win over this default. */
+const STATE_DIR = process.env.RELAY_STATE_DIR || __dirname;
+
 console.log(`\n🦞 Mission Control Relay`);
 console.log(`   Gateway:  ${GW_WS_URL} (token: ${CFG.GW_TOKEN.slice(0,4)}…)`);
+console.log(`   State dir: ${STATE_DIR}`);
 console.log(`   Relay:    http://localhost:${CFG.RELAY_PORT}\n`);
 if (!getRelayToken()) {
   console.warn('⚠️  RELAY_AUTH_TOKEN not set — relay is UNAUTHENTICATED, fine for localhost only');
@@ -156,7 +163,7 @@ let rpcCounter = 0;
 const pendingRpc = new Map();  // id → { resolve, reject, timer }
 
 /* ── Ed25519 device identity (persistent) ── */
-const DEVICE_KEY_PATH = path.join(__dirname, '.device-keypair.json');
+const DEVICE_KEY_PATH = process.env.DEVICE_KEY_PATH || path.join(STATE_DIR, '.device-keypair.json');
 let deviceKeys = null;
 
 /** Load the persisted Ed25519 device keypair from disk, or generate and save a new one. */
@@ -943,7 +950,7 @@ app.post('/api/rpc', async (req, res) => {
 // Default: relay working dir. Override with INTEL_FEED_PATH env var.
 // For OpenClaw workspace integration, set to e.g. ~/.openclaw/workspace/intel-feed.json
 const INTEL_FEED_PATH = process.env.INTEL_FEED_PATH
-  || path.join(__dirname, 'intel-feed.json');
+  || path.join(STATE_DIR, 'intel-feed.json');
 
 /** Read the intel feed file; returns [] if missing/unreadable. Accepts a bare array or {items:[…]}. */
 function readIntelFeed() {
@@ -1106,13 +1113,13 @@ app.put('/api/intel/:id', (req, res) => {
    ──────────────────────────────────────────────────────────── */
 
 const SOCIAL_FEED_PATH = process.env.SOCIAL_FEED_PATH
-  || path.join(__dirname, 'social-feed.json');
+  || path.join(STATE_DIR, 'social-feed.json');
 
 const CONFIRMED_POSTS_PATH = process.env.CONFIRMED_POSTS_PATH
-  || path.join(__dirname, 'confirmed-posts.json');
+  || path.join(STATE_DIR, 'confirmed-posts.json');
 
 const SCHEDULED_PROMPTS_PATH = process.env.SCHEDULED_PROMPTS_PATH
-  || path.join(__dirname, 'scheduled-prompts.json');
+  || path.join(STATE_DIR, 'scheduled-prompts.json');
 
 /** Read scheduled prompts from disk; [] on missing/invalid file. */
 function readScheduledPrompts() {
@@ -1128,7 +1135,7 @@ function writeScheduledPrompts(prompts) {
 }
 
 const RECENT_SALES_PATH = process.env.RECENT_SALES_PATH
-  || path.join(__dirname, 'recent-sales.json');
+  || path.join(STATE_DIR, 'recent-sales.json');
 
 /** Read the social feed file; returns [] if missing/unreadable. */
 function readSocialFeed() {
@@ -1556,9 +1563,9 @@ app.get('/mc/status', (req, res) => {
 /* ────────────────────────────────────────────────────────────
    EXPENSES — OVERHEAD
    ──────────────────────────────────────────────────────────── */
-const OVERHEAD_PATH  = path.join(__dirname, 'expenses-overhead.json');
-const SELLING_PATH   = path.join(__dirname, 'expenses-selling.json');
-const MATERIALS_PATH = path.join(__dirname, 'material-costs.json');
+const OVERHEAD_PATH  = process.env.OVERHEAD_PATH  || path.join(STATE_DIR, 'expenses-overhead.json');
+const SELLING_PATH   = process.env.SELLING_PATH   || path.join(STATE_DIR, 'expenses-selling.json');
+const MATERIALS_PATH = process.env.MATERIALS_PATH || path.join(STATE_DIR, 'material-costs.json');
 
 /** Parse a JSON file, returning defaultVal when missing or invalid. */
 function readJsonFile(filePath, defaultVal) {
@@ -1739,7 +1746,7 @@ app.get('/api/diag', (req, res) => {
 });
 
 /* /mc/data — server-side persistence for dashboard state */
-const DASHBOARD_STORE_PATH = path.join(__dirname, 'dashboard-store.json');
+const DASHBOARD_STORE_PATH = process.env.DASHBOARD_STORE_PATH || path.join(STATE_DIR, 'dashboard-store.json');
 
 /** Read the dashboard state store ({} when missing/invalid). */
 function readDashboardStore() {
@@ -2073,8 +2080,25 @@ app.get('/embed-asset/*assetPath', async (req, res) => {
      POST /api/world/sources  {id, enabled} — persist toggle in world-sources.json
    (markets/weather/geocoding intentionally skipped in this pass.)
    ──────────────────────────────────────────────────────────── */
-const WORLD_SOURCES_PATH = path.join(__dirname, 'world-sources.json');
+const WORLD_SOURCES_PATH = process.env.WORLD_SOURCES_PATH || path.join(STATE_DIR, 'world-sources.json');
 const WORLD_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+
+/* Seed the state dir's world-sources.json from the shipped copy when missing. */
+function ensureWorldSourcesSeed() {
+  try {
+    fs.mkdirSync(STATE_DIR, { recursive: true });
+    if (!fs.existsSync(WORLD_SOURCES_PATH)) {
+      const seed = path.join(__dirname, 'world-sources.json');
+      if (fs.existsSync(seed)) {
+        fs.copyFileSync(seed, WORLD_SOURCES_PATH);
+        console.log(`[State] Seeded ${WORLD_SOURCES_PATH} from shipped world-sources.json`);
+      }
+    }
+  } catch (e) {
+    console.warn(`[State] world-sources seed failed: ${e.message}`);
+  }
+}
+ensureWorldSourcesSeed();
 
 /** Load world feed sources from disk; falls back to defaults on missing/invalid file. */
 function loadWorldSources() {

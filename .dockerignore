@@ -1,0 +1,25 @@
+# Dependencies (installed inside the image)
+node_modules
+relay/node_modules
+
+# Tests + dev-only files
+relay/test
+.github
+docs
+
+# Secrets & device identity — never bake into an image
+relay/.env
+relay/.device-keypair.json
+
+# Runtime state JSON (seeded/copied at boot instead). NOTE: package.json /
+# package-lock.json / world-sources.json are NOT excluded — the Dockerfile
+# needs the manifests in the build context for the npm-ci layer cache.
+relay/*.json
+!relay/world-sources.json
+!relay/package.json
+!relay/package-lock.json
+
+# Misc
+.git
+state
+*.bak*
