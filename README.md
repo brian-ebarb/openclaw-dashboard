@@ -123,6 +123,11 @@ Browser dashboard  ──HTTP/WS──▶  Relay (localhost:3001)  ──WebSock
 - **[hls.js](https://github.com/video-dev/hls.js)** — bundled in `dashboard/vendor/hls.min.js` for HLS playback. Licensed under [Apache-2.0](https://github.com/video-dev/hls.js/blob/master/LICENSE).
 - **`relay/world-sources.json`** — the world-news source list was adapted from [koala73/worldmonitor](https://github.com/koala73/worldmonitor).
 
+## Related
+
+- **The operating model behind this dashboard** — roles, delegation rules, the GPU board,
+  the decision gate: <https://github.com/brian-ebarb/openclaw-ai-team>
+
 ## License
 
 Released under the **MIT License** — see [LICENSE](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
